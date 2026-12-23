@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F7F2E7">
+<title>متجر التيشيرتات والمجات والكفرات المطبوعة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+</head>
+<body data-page="checkout">
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="dot"></span><span data-brand>حبرة</span></a>
+    <nav>
+      <a class="navlink" href="cart.html">السلة</a>
+      <a class="cart-btn" href="cart.html" aria-label="السلة">السلة <span class="cart-count" data-cart-count data-empty="true">0</span></a>
+    </nav>
+  </div>
+</header>
+
+
+  <!-- فورم مخفي لـ Netlify Forms: الطلبات بتتسجل هنا وبتوصل إشعار بالإيميل -->
+  <form name="order" data-netlify="true" netlify-honeypot="bot-field" hidden>
+    <input type="hidden" name="form-name" value="order">
+    <input name="bot-field">
+    <input name="orderNo">
+    <input name="createdAt">
+    <input name="name">
+    <input name="phone">
+    <input name="gov">
+    <input name="address">
+    <input name="notes">
+    <input name="items">
+    <input name="total">
+  </form>
+
+<main>
+  <div class="wrap">
+    <h1 style="font-size:clamp(26px,7.4vw,36px);margin:22px 0 4px">إتمام الطلب</h1>
+
+    <div class="empty" id="co-empty" hidden>
+      <h2>السلة فاضية</h2>
+      <p>مفيش حاجة تتبعت. اختار منتج الأول.</p>
+      <a class="btn btn-primary" href="index.html#products">شوف المنتجات</a>
+    </div>
+
+    <div class="ok-screen" id="co-ok" hidden>
+      <div class="badge">✓</div>
+      <h1>وصلنا طلبك</h1>
+      <p>هنكلمك على <b id="ok-phone"></b> نأكد الطلب قبل ما نطبع. الدفع عند الاستلام.</p>
+      <div class="order-no">رقم الطلب: <span id="ok-no"></span></div>
+      <p style="margin-top:16px"><a class="btn btn-ghost" href="index.html">رجوع للمتجر</a></p>
+    </div>
+
+    <div id="co-body" hidden>
+      <form class="co-grid" id="co-form" novalidate>
+        <div class="panel">
+          <h2>بيانات التوصيل</h2>
+          <p class="sub">اكتب بياناتك صح عشان نقدر نوصلك ونتصل بيك.</p>
+
+          <div class="field" data-field="name">
+            <label for="name">الاسم بالكامل</label>
+            <input id="name" name="name" type="text" autocomplete="name" placeholder="مثال: أحمد محمد">
+            <div class="err">اكتب اسمك بالكامل.</div>
+          </div>
+
+          <div class="field" data-field="phone">
+            <label for="phone">رقم الموبايل</label>
+            <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
+            <div class="hint">رقم مصري من 11 رقم، بنكلمك عليه لتأكيد الطلب.</div>
+            <div class="err">الرقم مش مظبوط. اكتبه 11 رقم زي 01012345678.</div>
+          </div>
+
+          <div class="field" data-field="gov">
+            <label for="gov">المحافظة</label>
+            <select id="gov" name="gov"></select>
+            <div class="err">اختار المحافظة.</div>
+          </div>
+
+          <div class="field" data-field="address">
+            <label for="address">العنوان بالتفصيل</label>
+            <textarea id="address" name="address" rows="3" autocomplete="street-address" placeholder="المدينة، الشارع، رقم العمارة، الدور، علامة مميزة"></textarea>
+            <div class="err">اكتب العنوان بالتفصيل (الشارع ورقم العمارة على الأقل).</div>
+          </div>
+
+          <div class="field">
+            <label for="notes">ملاحظات (اختياري)</label>
+            <textarea id="notes" name="notes" rows="2" placeholder="أي حاجة تحب تقولها لنا"></textarea>
+          </div>
+
+          <div class="paybar">
+            <span class="tick">✓</span>
+            <p><b>الدفع عند الاستلام</b>بتدفع للمندوب لما الطلب يوصلك، ومفيش أي مبلغ زيادة على السعر.</p>
+          </div>
+        </div>
+
+        <aside>
+          <div class="panel">
+            <h2>ملخص الطلب</h2>
+            <div class="mini" id="co-items"></div>
+            <div class="summary">
+              <div class="row"><span>التوصيل</span><span>علينا — داخل السعر</span></div>
+              <div class="row total"><span>الإجمالي</span><span id="co-total">0 ج.م</span></div>
+              <p class="note">السعر شامل الشحن والتوصيل علينا. الدفع عند الاستلام.</p>
+              <button class="btn btn-primary btn-block" id="co-submit" type="submit">أكد الطلب</button>
+              <p id="co-error" hidden style="font-size:13px;color:#FFD9C7;margin-top:10px"></p>
+            </div>
+          </div>
+        </aside>
+      </form>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot-row">
+    <div>
+      <div class="brand"><span class="dot"></span><span data-brand>حبرة</span></div>
+      <p>بنطبع بعد الطلب. الدفع عند الاستلام.</p>
+    </div>
+    <p><a class="wa" href="https://wa.me/201064177487" rel="noopener">كلمنا على واتساب</a></p>
+  </div>
+</footer>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
