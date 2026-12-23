@@ -10,7 +10,7 @@
   <rect width="800" height="800" fill="url(#bg)"/>
   <circle cx="640" cy="150" r="120" fill="#FF5A1F" opacity="0.10"/>
   <circle cx="140" cy="660" r="90" fill="#1F7A57" opacity="0.10"/>
-  <g>
+  <g transform="translate(400,400) scale(1.32) translate(-400,-400)">
     <path d="M300 120 L352 104 C372 148 428 148 448 104 L500 120 L622 192 L576 300 L510 264 L510 690 L290 690 L290 264 L224 300 L178 192 Z"
           fill="url(#cloth)" stroke="#12120E" stroke-width="6" stroke-linejoin="round"/>
     <path d="M352 104 C372 148 428 148 448 104" fill="none" stroke="#12120E" stroke-width="6" stroke-linecap="round"/>
