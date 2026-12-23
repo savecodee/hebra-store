@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F7F2E7">
+<title>حط تصميمك — حبرة</title>
+<meta name="description" content="اختار المنتج، ارفع تصميمك، وشوفه على المنتج قبل ما تطلب. طباعة عند الطلب والدفع عند الاستلام.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="حط تصميمك — حبرة">
+<meta property="og:description" content="اختار المنتج، ارفع تصميمك، وشوفه على المنتج قبل ما تطلب.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+</head>
+<body data-page="custom">
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="logo-slot"><img src="img/logo.svg" alt="" width="24" height="24"></span><span data-brand>حبرة</span></a>
+    <nav>
+      <a class="navlink" data-hide-xs href="index.html#products">المنتجات</a>
+      <a class="navlink navlink-accent" href="custom.html">حط تصميمك</a>
+      <a class="cart-btn" href="cart.html" aria-label="السلة">السلة <span class="cart-count" data-cart-count data-empty="true">0</span></a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap custom-wrap">
+    <h1 style="font-size:clamp(26px,7.6vw,34px);margin-bottom:8px">حط تصميمك</h1>
+    <p style="color:var(--ink-soft);font-size:15px;margin-bottom:18px">اختار المنتج، ارفع تصميمك، شوفه عليه، وبعدها كمّل الطلب. الدفع عند الاستلام.</p>
+
+    <div id="custom-empty" class="empty" hidden>
+      <h2>مفيش منتجات متاحة للتصميم دلوقتي</h2>
+      <p>بنجهّز المنتجات اللي بتقبل تصميمك. جرّب تاني بعد شوية أو كلمنا على واتساب.</p>
+      <a class="btn btn-primary" href="index.html">رجوع للمتجر</a>
+    </div>
+
+    <div class="cgrid2">
+    <section id="step1" hidden>
+      <h2 class="cstep-title"><span class="cstep-num">١</span> اختار المنتج</h2>
+      <div class="cgrid" id="cgrid"></div>
+    </section>
+
+    <div class="cright">
+    <section id="step2" class="cstep" data-locked="true">
+      <h2 class="cstep-title"><span class="cstep-num">٢</span> ارفع تصميمك</h2>
+      <p class="clocked">الخطوة دي بتفتح بعد ما تختار منتج من فوق.</p>
+      <div class="cstep-body">
+      <div class="cimg-picker">
+        <div class="cimg-preview" id="cprev">
+          <img id="cprev-product" src="img/logo.svg" alt="">
+          <img id="cprev-overlay" alt="" hidden>
+          <button type="button" class="cimg-clear" id="cclear" hidden aria-label="شيل الصورة">×</button>
+        </div>
+        <div class="cimg-side">
+          <label class="btn btn-ghost" for="cinput" style="cursor:pointer">ارفع التصميم</label>
+          <input id="cinput" type="file" accept="image/*" capture="environment" hidden>
+          <div class="hint">JPG أو PNG أو WEBP أو HEIC، لحد ١٥ ميجا، وأقل دقة ١٢٠٠ بكسل في أصغر ضلع.</div>
+          <div class="err" id="cerr"></div>
+          <label class="cimg-consent" id="cconsent-wrap" hidden>
+            <input type="checkbox" id="cconsent"> التصميم بتاعي وموافق تطبعوه
+          </label>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <section id="step3" class="cstep" data-locked="true">
+      <h2 class="cstep-title"><span class="cstep-num">٣</span> المقاس والكمية</h2>
+      <p class="clocked">المقاس والكمية بيظهروا بعد ما تختار المنتج.</p>
+      <div class="cstep-body">
+      <div id="coptions"></div>
+      <div class="opt">
+        <label>الكمية</label>
+        <div class="qty" id="cqty">
+          <button type="button" data-step="-1" aria-label="قلل">−</button>
+          <span id="cqty-val">1</span>
+          <button type="button" data-step="1" aria-label="زود">+</button>
+        </div>
+      </div>
+      </div>
+    </section>
+    </div>
+    </div>
+  </div>
+
+  <div class="buybar" id="cbuybar" hidden>
+    <div class="wrap">
+      <div class="sum" id="csum"></div>
+      <button class="btn btn-primary" id="cadd" type="button">ضيف للسلة</button>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot-row">
+    <div>
+      <div class="brand"><span class="logo-slot"><img src="img/logo.svg" alt="" width="24" height="24"></span><span data-brand>حبرة</span></div>
+      <p>بنطبع بعد الطلب. الدفع عند الاستلام.</p>
+    </div>
+    <p><a class="wa" href="https://wa.me/201064177487" rel="noopener" data-wa>كلمنا على واتساب</a></p>
+  </div>
+  <div class="wrap" style="margin-top:14px">
+    <nav class="footlinks">
+      <a href="about.html">من نحن</a>
+      <a href="shipping.html">الشحن والتوصيل</a>
+      <a href="returns.html">الاستبدال والاسترجاع</a>
+      <a href="faq.html">الأسئلة الشائعة</a>
+      <a href="privacy.html">الخصوصية</a>
+      <a href="contact.html">تواصل معنا</a>
+      <a href="track.html">تتبع الطلب</a>
+      <a href="custom.html">حط تصميمك</a>
+    </nav>
+  </div>
+</footer>
+<a class="wa-float" href="https://wa.me/201064177487" rel="noopener" aria-label="كلمنا على واتساب" data-wa>
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20Zm4.5-5.9c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.8c-.1.2-.3.2-.5.1a6.5 6.5 0 0 1-1.9-1.2 7 7 0 0 1-1.3-1.6c-.1-.2 0-.3.1-.4l.4-.5c.1-.1.1-.3.2-.4v-.4l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.4c.1.2 1.5 2.4 3.7 3.3 1.3.5 1.8.6 2.5.5.4-.1 1.2-.5 1.4-1 .2-.5.2-.9.1-1 0-.1-.2-.1-.4-.2Z"/></svg>
+</a>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(async () => {
+  const emptyEl = document.getElementById("custom-empty");
+  const step1 = document.getElementById("step1");
+  const step2 = document.getElementById("step2");
+  const step3 = document.getElementById("step3");
+  const buybar = document.getElementById("cbuybar");
+
+  try { if (window.STORE_READY) await window.STORE_READY; } catch (e) {}
+
+  const eligible = (typeof PRODUCTS !== "undefined" ? PRODUCTS : []).filter((p) => p.acceptsCustomerImage);
+  if (!eligible.length) { emptyEl.hidden = false; step1.hidden = true; step2.hidden = true; step3.hidden = true; return; }
+  step1.hidden = false;
+  const unlock = (on) => {
+    [step2, step3].forEach((el) => { el.dataset.locked = on ? "false" : "true"; });
+  };
+
+  const state = { product: null, size: "", color: "", qty: 1, image: "", imageName: "" };
+  const grid = document.getElementById("cgrid");
+  grid.innerHTML = eligible.map((p) => `
+    <button class="cprod" type="button" data-id="${p.id}" aria-pressed="false">
+      <img src="${p.image || "img/logo.svg"}" alt="">
+      <span class="cprod-name">${p.name}</span>
+      <span class="cprod-price">${fmt(p.price)}</span>
+    </button>`).join("");
+
+  grid.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-id]");
+    if (!b) return;
+    [...grid.children].forEach((c) => c.setAttribute("aria-pressed", String(c === b)));
+    state.product = eligible.find((p) => p.id === b.dataset.id);
+    state.size = state.product.sizes && state.product.sizes.length ? state.product.sizes[0] : "";
+    state.color = state.product.colors && state.product.colors.length ? state.product.colors[0].id : "";
+    document.getElementById("cprev-product").src = state.product.image || "img/logo.svg";
+    document.getElementById("cprev-overlay").hidden = true;
+    document.getElementById("cclear").hidden = true;
+    document.getElementById("cconsent-wrap").hidden = true;
+    document.getElementById("cconsent").checked = false;
+    state.image = ""; state.imageName = "";
+    renderOptions();
+    unlock(true);
+    buybar.hidden = false;
+    paintSum();
+    step2.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  function renderOptions() {
+    const box = document.getElementById("coptions");
+    const p = state.product;
+    let html = "";
+    if (p.colors && p.colors.length > 1) {
+      html += `<div class="opt"><label>اللون</label><div class="chips" id="ccolors">${p.colors.map((c) => `<button class="chip" type="button" data-color="${c.id}" aria-pressed="${c.id === state.color}"><span class="swatch" style="background:${c.hex}"></span>${c.name}</button>`).join("")}</div></div>`;
+    }
+    if (p.sizes && p.sizes.length) {
+      html += `<div class="opt"><label>المقاس</label><div class="chips" id="csizes">${p.sizes.map((s) => `<button class="chip" type="button" data-size="${s}" aria-pressed="${s === state.size}">${s}</button>`).join("")}</div></div>`;
+    }
+    box.innerHTML = html;
+    const colors = document.getElementById("ccolors");
+    if (colors) colors.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-color]"); if (!b) return;
+      state.color = b.dataset.color;
+      [...colors.children].forEach((c) => c.setAttribute("aria-pressed", String(c === b)));
+    });
+    const sizes = document.getElementById("csizes");
+    if (sizes) sizes.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-size]"); if (!b) return;
+      state.size = b.dataset.size;
+      [...sizes.children].forEach((c) => c.setAttribute("aria-pressed", String(c === b)));
+    });
+  }
+
+  document.getElementById("cqty").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-step]"); if (!b) return;
+    state.qty = Math.max(1, Math.min(99, state.qty + Number(b.dataset.step)));
+    document.getElementById("cqty-val").textContent = state.qty;
+    paintSum();
+  });
+
+  const input = document.getElementById("cinput");
+  const overlay = document.getElementById("cprev-overlay");
+  const clearBtn = document.getElementById("cclear");
+  const err = document.getElementById("cerr");
+  const consentWrap = document.getElementById("cconsent-wrap");
+
+  input.onchange = async (ev) => {
+    const file = ev.target.files[0];
+    if (!file || !state.product) return;
+    err.textContent = "";
+    const okTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic", "image/heif"];
+    if (!okTypes.includes((file.type || "").toLowerCase())) { err.textContent = "الملف لازم يكون صورة (JPG أو PNG أو WEBP أو HEIC)."; return; }
+    if (file.size > 15 * 1024 * 1024) { err.textContent = "الصورة أكبر من ١٥ ميجا."; return; }
+    const dataUrl = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(""); fr.readAsDataURL(file); });
+    if (!dataUrl) { err.textContent = "مش قادرين نقرا الصورة."; return; }
+    const dims = await new Promise((res) => { const im = new Image(); im.onload = () => res({ w: im.naturalWidth, h: im.naturalHeight }); im.onerror = () => res(null); im.src = dataUrl; });
+    if (!dims) { err.textContent = "المتصفح مش قادر يعرض الصيغة دي. حوّلها لـJPG وجرّب تاني."; return; }
+    if (Math.min(dims.w, dims.h) < 1200) err.textContent = `دقة الصورة قليلة (${dims.w}×${dims.h}). الطبعة ممكن تطلع مش واضحة — تقدر تكمّل لو عايز.`;
+    const up = await fetch("/api/customer-image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ dataUrl, name: file.name }) });
+    const uj = await up.json();
+    if (!uj.ok) { err.textContent = uj.error === "too-big" ? "الصورة أكبر من ١٥ ميجا." : "الرفع مرفض، جرّب تاني."; return; }
+    state.image = uj.key; state.imageName = file.name;
+    overlay.src = dataUrl; overlay.hidden = false;
+    clearBtn.hidden = false; consentWrap.hidden = false;
+    paintSum();
+  };
+
+  clearBtn.onclick = () => {
+    state.image = ""; state.imageName = "";
+    input.value = ""; overlay.hidden = true; clearBtn.hidden = true;
+    consentWrap.hidden = true; document.getElementById("cconsent").checked = false; err.textContent = "";
+    paintSum();
+  };
+
+  function paintSum() {
+    const p = state.product;
+    if (!p) return;
+    document.getElementById("csum").innerHTML = `<b>${fmt(p.price * state.qty)}</b>${state.qty} × ${fmt(p.price)} — ${SHIPPING_LINE}`;
+  }
+
+  document.getElementById("cadd").onclick = () => {
+    const p = state.product;
+    if (!p) return;
+    if (state.image && !document.getElementById("cconsent").checked) {
+      err.textContent = "لازم توافق إن التصميم بتاعك وإننا نطبعه.";
+      document.getElementById("cconsent").focus();
+      return;
+    }
+    addToCart({ id: p.id, size: state.size, color: state.color, model: "", qty: state.qty, customerImage: state.image, customerImageName: state.imageName });
+    location.href = "cart.html";
+  };
+})();
+</script>
+</body>
+</html>
