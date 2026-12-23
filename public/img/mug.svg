@@ -10,7 +10,7 @@
   <rect width="800" height="800" fill="url(#bg)"/>
   <circle cx="160" cy="170" r="110" fill="#FF5A1F" opacity="0.10"/>
   <circle cx="650" cy="640" r="100" fill="#1F7A57" opacity="0.10"/>
-  <g>
+  <g transform="translate(400,400) scale(1.28) translate(-400,-400)">
     <path d="M540 320 h44 a86 86 0 0 1 0 172 h-44" fill="none" stroke="#12120E" stroke-width="16" stroke-linecap="round"/>
     <rect x="230" y="270" width="320" height="290" rx="34" fill="url(#cer)" stroke="#12120E" stroke-width="6"/>
     <ellipse cx="390" cy="272" rx="160" ry="26" fill="#FFFEF9" stroke="#12120E" stroke-width="6"/>
