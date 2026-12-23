@@ -9,7 +9,7 @@ async function loadData() {
   try {
     const res = await fetch("/api/products", { cache: "no-store" });
     const out = await res.json();
-    if (out && out.ok && Array.isArray(out.products) && out.products.length) {
+    if (out && out.ok && Array.isArray(out.products)) {
       PRODUCTS.length = 0;
       out.products.forEach((p) => {
         if (!p.colors || !p.colors.length) p.colors = [{ id: "default", name: "زي الصورة", hex: "#15150F" }];
@@ -133,6 +133,11 @@ function paintGrid() {
   const grid = document.getElementById("grid");
   if (!grid) return;
   const list = filteredProducts();
+  if (!PRODUCTS.length) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><h2>المنتجات بتنزل قريب</h2><p>بنجهّز أول دفعة. لو عندك تصميم عايز تطبعه، ابعتهولنا على واتساب.</p><a class="btn btn-primary" href="#" data-wa>كلمنا على واتساب</a></div>`;
+    document.querySelectorAll("[data-wa]").forEach((el) => { el.href = `https://wa.me/${BRAND.whatsapp}`; });
+    return;
+  }
   grid.innerHTML = list.length
     ? list.map(productCard).join("")
     : `<div class="empty" style="grid-column:1/-1"><h2>مفيش نتايج</h2><p>جرّب كلمة تانية أو شيل الفلتر.</p></div>`;
@@ -142,6 +147,8 @@ function paintGrid() {
 function initHome() {
   const grid = document.getElementById("grid");
   if (!grid) return;
+  const bar = document.querySelector(".searchbar");
+  if (bar && !PRODUCTS.length) bar.hidden = true;
   const kinds = [...new Set(PRODUCTS.map((p) => p.kind || "other"))];
   const filters = document.getElementById("filters");
   if (filters && kinds.length > 1) {
@@ -217,7 +224,11 @@ function initTrack() {
 function initProduct() {
   const root = document.getElementById("pdp");
   if (!root) return;
-  const id = new URLSearchParams(location.search).get("id") || "tee";
+  if (!PRODUCTS.length) {
+    root.innerHTML = `<div class="empty"><h2>المنتج مش متاح دلوقتي</h2><p>بنحدّث المنتجات. ارجع للمتجر أو كلمنا على واتساب.</p><a class="btn btn-primary" href="index.html">رجوع للمتجر</a></div>`;
+    return;
+  }
+  const id = new URLSearchParams(location.search).get("id") || "";
   const p = byId(id) || PRODUCTS[0];
   document.title = `${p.name} — ${BRAND.name}`;
 
@@ -575,14 +586,14 @@ function initCheckout() {
       address: form.address.value.trim(),
       notes: form.notes.value.trim()
     };
-    let bad = null;
-    if (data.name.length < 3) bad = "name";
-    else if (!/^01[0125]\d{8}$/.test(data.phone)) bad = "phone";
-    else if (!data.gov) bad = "gov";
-    else if (data.address.length < 10) bad = "address";
-    ["name", "phone", "gov", "address"].forEach((n) => showErr(n, n === bad));
-    if (bad) {
-      const el = form.querySelector(`[data-field="${bad}"] input, [data-field="${bad}"] select, [data-field="${bad}"] textarea`);
+    const invalid = [];
+    if (data.name.length < 3) invalid.push("name");
+    if (!/^01[0125]\d{8}$/.test(data.phone)) invalid.push("phone");
+    if (!data.gov) invalid.push("gov");
+    if (data.address.length < 10) invalid.push("address");
+    ["name", "phone", "gov", "address"].forEach((n) => showErr(n, invalid.includes(n)));
+    if (invalid.length) {
+      const el = form.querySelector(`[data-field="${invalid[0]}"] input, [data-field="${invalid[0]}"] select, [data-field="${invalid[0]}"] textarea`);
       if (el) el.focus();
       return;
     }
@@ -667,7 +678,7 @@ function initParallax() {
   window.addEventListener("scroll", onScroll, { passive: true });
 }
 
-document.addEventListener("DOMContentLoaded", async () => {
+window.STORE_READY = (async () => {
   await loadData();
   applyBrand();
   paintCartBadge();
@@ -678,4 +689,5 @@ document.addEventListener("DOMContentLoaded", async () => {
   initTrack();
   initReveal();
   initParallax();
-});
+})();
+document.addEventListener("DOMContentLoaded", () => window.STORE_READY);
