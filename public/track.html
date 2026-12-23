@@ -7,20 +7,25 @@
 <title>تتبع الطلب — حبرة</title>
 <meta name="description" content="اتابع حالة طلبك في حبرة برقم الطلب وآخر ٤ أرقام من الموبايل.">
 <meta property="og:title" content="تتبع الطلب — حبرة">
+<meta property="og:image" content="https://hebr-eg.netlify.app/img/og-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:description" content="اتابع حالة طلبك في حبرة برقم الطلب وآخر ٤ أرقام من الموبايل.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/styles.css">
-<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 </head>
 <body data-page="track">
 
 <header class="topbar">
   <div class="wrap">
-    <a class="brand" href="index.html"><span class="logo-slot"><img src="img/logo.svg" alt="" width="24" height="24"></span><span data-brand>حبرة</span></a>
+    <a class="brand" href="index.html" aria-label="حبرة"><img class="brand-logo" src="img/logo.svg" alt="حبرة" width="230" height="118"></a>
     <nav>
       <a class="navlink" href="index.html#products">المنتجات</a>
+      <a class="navlink navlink-accent" href="custom.html">حط تصميمك</a>
       <a class="cart-btn" href="cart.html" aria-label="السلة">السلة <span class="cart-count" data-cart-count data-empty="true">0</span></a>
     </nav>
   </div>
@@ -30,7 +35,7 @@
   <div class="wrap" style="padding-block:26px 10px;max-width:600px">
     <h1 style="font-size:clamp(26px,7.4vw,34px);margin-bottom:10px">تتبع الطلب</h1>
     <div class="panel">
-      <p class="sub">اكتب رقم الطلب (زي HB-261224-ABCD) وآخر ٤ أرقام من رقم الموبايل اللي طلبت بيه.</p>
+      <p class="sub">اكتب رقم الطلب (زي HB-261224-7K2P) وآخر ٤ أرقام من رقم الموبايل اللي طلبت بيه.</p>
       <div class="track-box" style="margin-top:12px">
         <div class="field" style="margin-top:0"><label for="t-no">رقم الطلب</label><input id="t-no" placeholder="HB-..." autocomplete="off"></div>
         <div class="field" style="margin-top:0"><label for="t-phone">آخر ٤ أرقام من الموبايل</label><input id="t-phone" inputmode="numeric" maxlength="4" placeholder="1234"></div>
@@ -45,7 +50,7 @@
 <footer>
   <div class="wrap foot-row">
     <div>
-      <div class="brand"><span class="logo-slot"><img src="img/logo.svg" alt="" width="24" height="24"></span><span data-brand>حبرة</span></div>
+      <div class="brand"><img class="brand-logo brand-logo-sm" src="img/logo.svg" alt="حبرة" width="230" height="118"></div>
       <p>بنطبع بعد الطلب. الدفع عند الاستلام.</p>
     </div>
     <p><a class="wa" href="https://wa.me/201064177487" rel="noopener" data-wa>كلمنا على واتساب</a></p>
@@ -59,6 +64,7 @@
       <a href="privacy.html">الخصوصية</a>
       <a href="contact.html">تواصل معنا</a>
       <a href="track.html">تتبع الطلب</a>
+      <a href="custom.html">حط تصميمك</a>
     </nav>
   </div>
 </footer>
