@@ -4,17 +4,41 @@ const API_URL = "https://hebr-eg.netlify.app/api/order";
 
 const fmt = (n) => `${Number(n).toLocaleString("en-US")} ج.م`;
 
-/* الأسعار من ملف واحد: assets/prices.json */
-async function loadPrices() {
+/* البيانات من الـAPI (Blobs). لو الـAPI وقع، بنرجع لملفات الموقع. */
+async function loadData() {
+  try {
+    const res = await fetch("/api/products", { cache: "no-store" });
+    const out = await res.json();
+    if (out && out.ok && Array.isArray(out.products) && out.products.length) {
+      PRODUCTS.length = 0;
+      out.products.forEach((p) => {
+        if (!p.colors || !p.colors.length) p.colors = [{ id: "default", name: "زي الصورة", hex: "#15150F" }];
+        if (!Array.isArray(p.sizes)) p.sizes = [];
+        PRODUCTS.push(p);
+      });
+      try {
+        const sres = await fetch("/api/settings", { cache: "no-store" });
+        const sout = await sres.json();
+        const st = sout && sout.settings;
+        window.STORE_SETTINGS = st || {};
+        if (st) {
+          if (st.storeName) BRAND.name = st.storeName;
+          if (st.shippingLine) SHIPPING_LINE = st.shippingLine;
+          if (st.contact) BRAND.whatsapp = st.contact;
+        }
+      } catch (e) { /* settings اختيارية */ }
+      return;
+    }
+  } catch (e) { /* fallback */ }
   try {
     const res = await fetch("assets/prices.json", { cache: "no-store" });
     const prices = await res.json();
     PRODUCTS.forEach((p) => { if (prices[p.id]) p.price = prices[p.id].price; });
   } catch (e) {
-    /* لو الملف مش موجود، السعر بيفضل فاضي والواجهة بتوقف — مش بنعرض سعر غلط */
     console.error("prices.json failed", e);
   }
 }
+
 const byId = (id) => PRODUCTS.find((p) => p.id === id);
 const colorName = (p, cid) => (p.colors.find((c) => c.id === cid) || p.colors[0]).name;
 
@@ -82,7 +106,7 @@ function productCard(p) {
       <h3>${p.name}</h3>
       <p class="short">${p.short}</p>
       <div class="price-row">
-        <div class="price">${fmt(p.price)}<small>شامل الشحن • التوصيل علينا</small></div>
+        <div class="price">${fmt(p.price)}<small>${SHIPPING_LINE}</small></div>
         <a class="card-link" href="product.html?id=${p.id}">شوف المنتج</a>
       </div>
     </div>
@@ -90,14 +114,102 @@ function productCard(p) {
 }
 
 /* ---------- الصفحة الرئيسية ---------- */
+const KIND_LABELS = { tee: "تيشيرتات", mug: "مجات", hoodie: "هودي", cap: "كابات", tote: "شنط", case: "كفرات", kids: "أطفال", other: "حاجات تانية" };
+const homeState = { kind: "all", q: "", sort: "new" };
+
+function filteredProducts() {
+  let list = PRODUCTS.slice();
+  if (homeState.kind !== "all") list = list.filter((p) => (p.kind || "other") === homeState.kind);
+  if (homeState.q) {
+    const q = homeState.q.trim().toLowerCase();
+    list = list.filter((p) => (p.name + " " + (p.short || "") + " " + (p.desc || "")).toLowerCase().includes(q));
+  }
+  if (homeState.sort === "cheap") list.sort((a, b) => a.price - b.price);
+  else if (homeState.sort === "expensive") list.sort((a, b) => b.price - a.price);
+  return list;
+}
+
+function paintGrid() {
+  const grid = document.getElementById("grid");
+  if (!grid) return;
+  const list = filteredProducts();
+  grid.innerHTML = list.length
+    ? list.map(productCard).join("")
+    : `<div class="empty" style="grid-column:1/-1"><h2>مفيش نتايج</h2><p>جرّب كلمة تانية أو شيل الفلتر.</p></div>`;
+  initReveal();
+}
+
 function initHome() {
   const grid = document.getElementById("grid");
-  if (grid) grid.innerHTML = PRODUCTS.map(productCard).join("");
-  const marquee = document.getElementById("marquee-track");
-  if (marquee) {
-    const items = ["دفع عند الاستلام", "السعر شامل الشحن", "بنطبع بعد الطلب", "توصيل لكل المحافظات", "من غير أي رسوم زيادة"];
-    marquee.innerHTML = [...items, ...items].map((t) => `<span>${t}</span>`).join("");
+  if (!grid) return;
+  const kinds = [...new Set(PRODUCTS.map((p) => p.kind || "other"))];
+  const filters = document.getElementById("filters");
+  if (filters && kinds.length > 1) {
+    filters.innerHTML = `<button class="chip" data-kind="all" aria-pressed="true">الكل</button>` +
+      kinds.map((k) => `<button class="chip" data-kind="${k}" aria-pressed="false">${KIND_LABELS[k] || "حاجات"}</button>`).join("");
+    filters.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-kind]");
+      if (!b) return;
+      [...filters.children].forEach((c) => c.setAttribute("aria-pressed", String(c === b)));
+      homeState.kind = b.dataset.kind;
+      grid.classList.add("swapping");
+      setTimeout(() => { paintGrid(); requestAnimationFrame(() => grid.classList.remove("swapping")); }, 170);
+    });
   }
+  const search = document.getElementById("search");
+  if (search) {
+    let t = null;
+    search.addEventListener("input", () => {
+      clearTimeout(t);
+      t = setTimeout(() => { homeState.q = search.value; paintGrid(); }, 180);
+    });
+  }
+  const sort = document.getElementById("sort");
+  if (sort) sort.addEventListener("change", () => { homeState.sort = sort.value; paintGrid(); });
+  paintGrid();
+}
+
+/* ---------- تتبع الطلب ---------- */
+function initTrack() {
+  const btn = document.getElementById("t-go");
+  if (!btn) return;
+  const err = document.getElementById("t-err");
+  const out = document.getElementById("t-result");
+  const labels = { new: "اتسجل وبنأكده", confirmed: "متأكد", shipped: "اتشحن", delivered: "وصل", cancelled: "ملغي" };
+  const run = async () => {
+    const orderNo = document.getElementById("t-no").value.trim();
+    const phone4 = document.getElementById("t-phone").value.replace(/\D/g, "").slice(-4);
+    err.hidden = true; out.hidden = true;
+    if (!orderNo || phone4.length < 4) { err.textContent = "اكتب رقم الطلب وآخر ٤ أرقام."; err.hidden = false; return; }
+    btn.disabled = true; btn.textContent = "بندوّر…";
+    try {
+      const r = await fetch(`/api/track?orderNo=${encodeURIComponent(orderNo)}&phone4=${phone4}`);
+      const j = await r.json();
+      if (!j.ok) {
+        err.textContent = j.error === "not-found" ? "مفيش طلب بالرقم ده." : j.error === "wrong-phone" ? "آخر ٤ أرقام مش مطابقة." : "جرّب تاني بعد شوية.";
+        err.hidden = false;
+      } else {
+        const o = j.order;
+        out.innerHTML = `
+          <div class="panel" style="background:#FFFDF8">
+            <div class="row" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+              <b>${o.orderNo}</b><span class="status-pill">${labels[o.status] || o.status}</span>
+            </div>
+            <p style="font-size:13px;color:var(--ink-soft);margin-top:6px">${new Date(o.createdAt).toLocaleString("ar-EG")}</p>
+            <div style="font-size:13.5px;margin:10px 0">${o.items.map((i) => `• ${i.name}${i.size ? " (" + i.size + ")" : ""} × ${i.qty}`).join("<br>")}</div>
+            <b>${o.total} ج.م</b> — دفع عند الاستلام
+          </div>`;
+        out.hidden = false;
+      }
+    } catch (e) {
+      err.textContent = "مش قادرين نوصل للسيرفر دلوقتي."; err.hidden = false;
+    }
+    btn.disabled = false; btn.textContent = "اعرف حالة الطلب";
+  };
+  btn.onclick = run;
+  const params = new URLSearchParams(location.search);
+  if (params.get("order")) { document.getElementById("t-no").value = params.get("order"); }
+  if (params.get("phone4")) { document.getElementById("t-phone").value = params.get("phone4"); run(); }
 }
 
 /* ---------- صفحة المنتج ---------- */
@@ -117,7 +229,7 @@ function initProduct() {
     <div class="reveal">
       <h1>${p.name}</h1>
       <p class="pdp-desc">${p.desc}</p>
-      <div class="pdp-price">${fmt(p.price)}<small>شامل الشحن • التوصيل علينا • الدفع عند الاستلام</small></div>
+      <div class="pdp-price">${fmt(p.price)}<small>${SHIPPING_LINE} • الدفع عند الاستلام</small></div>
 
       ${p.colors.length > 1 ? `
       <div class="opt">
@@ -153,8 +265,9 @@ function initProduct() {
       </div>
 
       <ul class="specs">
-        ${p.specs.map((s) => `<li>${s}</li>`).join("")}
+        ${(p.specs || []).map((s) => `<li>${s}</li>`).join("")}
       </ul>
+      <button class="btn btn-ghost" id="share-btn" type="button" style="margin-top:14px">شارك المنتج</button>
     </div>`;
 
   const qtyVal = document.getElementById("qty-val");
@@ -184,9 +297,32 @@ function initProduct() {
 
   function paintBuyBar() {
     const sum = document.getElementById("buy-sum");
-    if (sum) sum.innerHTML = `<b>${fmt(p.price * state.qty)}</b>${state.qty} × ${fmt(p.price)} — شامل الشحن، التوصيل علينا`;
+    if (sum) sum.innerHTML = `<b>${fmt(p.price * state.qty)}</b>${state.qty} × ${fmt(p.price)} — ${SHIPPING_LINE}`;
   }
   paintBuyBar();
+
+  const shareBtn = document.getElementById("share-btn");
+  if (shareBtn) shareBtn.onclick = async () => {
+    const url = location.href;
+    const data = { title: p.name, text: p.short || p.name, url };
+    try {
+      if (navigator.share) await navigator.share(data);
+      else { await navigator.clipboard.writeText(url); shareBtn.textContent = "اتنسخ اللينك ✓"; setTimeout(() => (shareBtn.textContent = "شارك المنتج"), 1500); }
+    } catch (e) { /* المستخدم قفل المشاركة */ }
+  };
+
+  try {
+    const ld = {
+      "@context": "https://schema.org", "@type": "Product",
+      name: p.name, description: p.desc || p.short, image: [new URL(p.image, location.href).href],
+      brand: { "@type": "Brand", name: BRAND.name },
+      offers: { "@type": "Offer", price: String(p.price), priceCurrency: "EGP", availability: "https://schema.org/InStock", url: location.href }
+    };
+    const tag = document.createElement("script");
+    tag.type = "application/ld+json";
+    tag.textContent = JSON.stringify(ld);
+    document.head.appendChild(tag);
+  } catch (e) { /* السيو مش حرج */ }
 
   document.getElementById("add-btn").addEventListener("click", () => {
     const modelField = document.getElementById("model-field");
@@ -292,6 +428,8 @@ function initCheckout() {
     document.getElementById("co-empty").hidden = false;
     return;
   }
+  document.getElementById("co-empty").hidden = true;
+  document.getElementById("co-body").hidden = false;
 
   const gov = document.getElementById("gov");
   gov.innerHTML = `<option value="">اختار المحافظة</option>` + GOVERNORATES.map((g) => `<option>${g}</option>`).join("");
@@ -302,6 +440,49 @@ function initCheckout() {
     return `<div class="m-item"><img src="${p.image}" alt=""><div class="t"><b>${p.name}</b><br><span class="meta">${meta}</span></div><div class="p">${fmt(p.price * l.qty)}</div></div>`;
   }).join("");
   document.getElementById("co-total").textContent = fmt(cartTotal());
+
+  let appliedCoupon = "";
+  let appliedDiscount = 0;
+  const couponBtn = document.getElementById("coupon-apply");
+  const couponMsg = document.getElementById("coupon-msg");
+  const discountRow = document.getElementById("discount-row");
+  const surchargeFor = (gov) => Number(((window.STORE_SETTINGS || {}).shipping || {})[gov] || 0);
+  const paintTotal = () => {
+    const gov = form.gov.value;
+    const extra = surchargeFor(gov);
+    const shipRow = document.getElementById("ship-row");
+    if (shipRow) {
+      if (gov && extra > 0) { shipRow.hidden = false; document.getElementById("ship-val").textContent = "+" + fmt(extra); }
+      else { shipRow.hidden = true; }
+    }
+    document.getElementById("co-total").textContent = fmt(Math.max(0, cartTotal() - appliedDiscount + extra));
+    if (appliedDiscount > 0) {
+      discountRow.hidden = false;
+      document.getElementById("discount-val").textContent = "-" + fmt(appliedDiscount);
+    } else {
+      discountRow.hidden = true;
+    }
+  };
+  if (couponBtn) couponBtn.onclick = async () => {
+    const code = document.getElementById("coupon").value.trim();
+    if (!code) return;
+    couponBtn.disabled = true;
+    try {
+      const r = await fetch("/api/coupon", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, subtotal: cartTotal() }) });
+      const j = await r.json();
+      if (j.ok) {
+        appliedCoupon = j.code; appliedDiscount = j.discount;
+        couponMsg.textContent = `اتطبق كود ${j.code} — خصم ${fmt(j.discount)}`;
+        paintTotal();
+      } else {
+        appliedCoupon = ""; appliedDiscount = 0; paintTotal();
+        couponMsg.textContent = j.error === "expired" ? "الكود ده انتهت مدته." : j.error === "used-up" ? "الكود ده خلص عدد استخداماته." : "الكود مش صح.";
+      }
+    } catch (e) { couponMsg.textContent = "جرّب تاني."; }
+    couponBtn.disabled = false;
+  };
+
+  if (form.gov) form.gov.addEventListener("change", () => paintTotal());
 
   const showErr = (name, on) => {
     const f = form.querySelector(`[data-field="${name}"]`);
@@ -338,6 +519,7 @@ function initCheckout() {
         headers: { "Content-Type": "text/plain;charset=UTF-8" },
         body: JSON.stringify({
           customer: data,
+          coupon: appliedCoupon,
           items: cart.map((l) => ({ id: l.id, size: l.size, color: l.color, model: l.model, qty: l.qty }))
         })
       });
@@ -350,6 +532,12 @@ function initCheckout() {
       ok.hidden = false;
       document.getElementById("ok-no").textContent = out.orderNo;
       document.getElementById("ok-phone").textContent = data.phone;
+      if (out.discount > 0) {
+        const okTotal = document.getElementById("ok-total");
+        if (okTotal) okTotal.textContent = `الإجمالي بعد خصم ${fmt(out.discount)}: ${fmt(out.total)}`;
+      }
+      const trackLink = document.getElementById("ok-track");
+      if (trackLink) trackLink.href = `track.html?order=${encodeURIComponent(out.orderNo)}&phone4=${data.phone.slice(-4)}`;
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       btn.disabled = false;
@@ -363,7 +551,8 @@ function initCheckout() {
 
 /* ---------- مشترك ---------- */
 function initReveal() {
-  const els = document.querySelectorAll(".reveal");
+  document.querySelectorAll(".grid .card").forEach((c, i) => c.style.setProperty("--d", (i % 6) * 0.06 + "s"));
+  const els = document.querySelectorAll(".reveal, .grid .card");
   if (!("IntersectionObserver" in window)) { els.forEach((e) => e.classList.add("in")); return; }
   const io = new IntersectionObserver((entries) => {
     entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
@@ -373,6 +562,7 @@ function initReveal() {
 
 function applyBrand() {
   document.querySelectorAll("[data-brand]").forEach((el) => { el.textContent = BRAND.name; });
+  document.querySelectorAll("[data-wa]").forEach((el) => { el.href = `https://wa.me/${BRAND.whatsapp}`; });
   const page = document.body.dataset.page;
   const titles = {
     home: `${BRAND.name} — تيشيرتات ومجات وكفرات مطبوعة`,
@@ -383,13 +573,31 @@ function applyBrand() {
   if (titles[page]) document.title = titles[page];
 }
 
+function initParallax() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const art = document.querySelector(".hero-art img");
+  if (!art) return;
+  let raf = null;
+  const onScroll = () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      const y = Math.min(window.scrollY, 420);
+      art.style.transform = `translate3d(0,${(y * 0.06).toFixed(1)}px,0) scale(1.03)`;
+      raf = null;
+    });
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
-  await loadPrices();
+  await loadData();
   applyBrand();
   paintCartBadge();
   initHome();
   initProduct();
   initCart();
   initCheckout();
+  initTrack();
   initReveal();
+  initParallax();
 });
