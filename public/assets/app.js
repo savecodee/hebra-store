@@ -640,13 +640,21 @@ function initCheckout() {
 
 /* ---------- مشترك ---------- */
 function initReveal() {
+  const els = [...document.querySelectorAll(".reveal")];
   document.querySelectorAll(".grid .card").forEach((c, i) => c.style.setProperty("--d", (i % 6) * 0.06 + "s"));
-  const els = document.querySelectorAll(".reveal, .grid .card");
-  if (!("IntersectionObserver" in window)) { els.forEach((e) => e.classList.add("in")); return; }
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
-  }, { rootMargin: "0px 0px -8% 0px", threshold: 0.06 });
-  els.forEach((e) => io.observe(e));
+  const showAll = () => els.forEach((e) => e.classList.remove("pre"));
+  try {
+    if (!els.length) return;
+    if (!("IntersectionObserver" in window)) return; // المحتوى ظاهر أصلًا
+    els.forEach((e) => e.classList.add("pre"));
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.remove("pre"); io.unobserve(en.target); } });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.06 });
+    els.forEach((e) => io.observe(e));
+    // شبكة أمان: أي حاجة لسه مخفية بعد ثانيتين تظهر لوحدها
+    setTimeout(showAll, 2000);
+    window.addEventListener("error", showAll);
+  } catch (e) { showAll(); }
 }
 
 function applyBrand() {
@@ -654,7 +662,7 @@ function applyBrand() {
   document.querySelectorAll("[data-wa]").forEach((el) => { el.href = `https://wa.me/${BRAND.whatsapp}`; });
   const page = document.body.dataset.page;
   const titles = {
-    home: `${BRAND.name} — تيشيرتات ومجات وكفرات مطبوعة`,
+    home: `${BRAND.name} — اطبع اللي على مزاجك`,
     product: document.title,
     cart: `السلة — ${BRAND.name}`,
     checkout: `إتمام الطلب — ${BRAND.name}`
