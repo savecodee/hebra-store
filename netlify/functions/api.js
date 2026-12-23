@@ -1,0 +1,347 @@
+/* API المتجر: منتجات + أدمن + أوردرات — كل البيانات في Netlify Blobs */
+const crypto = require("crypto");
+
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "content-type",
+  "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+};
+const json = (statusCode, obj, extraHeaders) => ({
+  statusCode,
+  headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...CORS, ...(extraHeaders || {}) },
+  body: JSON.stringify(obj)
+});
+
+function blobs(name) {
+  const { getStore } = require("@netlify/blobs");
+  const siteID = process.env.BLOBS_SITE_ID;
+  const token = process.env.BLOBS_TOKEN;
+  if (siteID && token) return getStore({ name, siteID, token, consistency: "strong" });
+  return getStore({ name, consistency: "strong" });
+}
+
+const SECRET = process.env.ADMIN_SECRET || "dev-secret-change-me";
+const PASSWORD = process.env.ADMIN_PASSWORD || "";
+
+function sign(payload) {
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const mac = crypto.createHmac("sha256", SECRET).update(body).digest("base64url");
+  return `${body}.${mac}`;
+}
+function verify(token) {
+  if (!token || !token.includes(".")) return null;
+  const [body, mac] = token.split(".");
+  const want = crypto.createHmac("sha256", SECRET).update(body).digest("base64url");
+  if (mac.length !== want.length || !crypto.timingSafeEqual(Buffer.from(mac), Buffer.from(want))) return null;
+  try {
+    const data = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+    if (!data.exp || data.exp < Date.now()) return null;
+    return data;
+  } catch (e) { return null; }
+}
+function readCookie(event, name) {
+  const raw = event.headers.cookie || event.headers.Cookie || "";
+  const m = raw.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
+  return m ? decodeURIComponent(m[1]) : "";
+}
+const isAdmin = (event) => Boolean(verify(readCookie(event, "hebra_admin")));
+
+const DEFAULT_SETTINGS = { storeName: "حبرة", shippingLine: "شامل الشحن • التوصيل علينا", contact: "201064177487", whatsappNote: "كلمنا على واتساب", shipping: {} };
+
+async function getProducts() {
+  const s = blobs("hebra");
+  const list = await s.get("products", { type: "json" });
+  return Array.isArray(list) ? list : [];
+}
+async function setProducts(list) {
+  const s = blobs("hebra");
+  await s.setJSON("products", list);
+}
+async function getSettings() {
+  const s = blobs("hebra");
+  const v = await s.get("settings", { type: "json" });
+  return { ...DEFAULT_SETTINGS, ...(v || {}) };
+}
+async function getCoupons() {
+  const s = blobs("hebra");
+  const list = await s.get("coupons", { type: "json" });
+  return Array.isArray(list) ? list : [];
+}
+async function setCoupons(list) {
+  const s = blobs("hebra");
+  await s.setJSON("coupons", list);
+}
+function couponValid(c, subtotal) {
+  if (!c || c.active === false) return { ok: false, reason: "not-found" };
+  if (c.expiresAt && new Date(c.expiresAt).getTime() < Date.now()) return { ok: false, reason: "expired" };
+  if (Number(c.maxUses) > 0 && Number(c.used || 0) >= Number(c.maxUses)) return { ok: false, reason: "used-up" };
+  const value = Math.max(0, Number(c.value) || 0);
+  let discount = c.type === "percent" ? Math.round(subtotal * Math.min(value, 100) / 100) : Math.min(value, subtotal);
+  return { ok: true, discount, code: c.code, type: c.type, value };
+}
+
+async function getOrders() {
+  const s = blobs("hebra");
+  const list = await s.get("orders", { type: "json" });
+  return Array.isArray(list) ? list : [];
+}
+async function setOrders(list) {
+  const s = blobs("hebra");
+  await s.setJSON("orders", list);
+}
+
+const clean = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
+const slug = (s) => clean(s, 40).toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g, "-").replace(/^-|-$/g, "") || "p";
+
+function normalizeProduct(p) {
+  const colors = Array.isArray(p.colors) ? p.colors.slice(0, 8).map((c) => ({
+    id: slug(c.id || c.name || "c"), name: clean(c.name, 30), hex: /^#[0-9a-f]{3,8}$/i.test(c.hex || "") ? c.hex : "#15150F"
+  })) : [];
+  return {
+    id: p.id ? clean(p.id, 60) : `${slug(p.name)}-${Math.random().toString(36).slice(2, 6)}`,
+    name: clean(p.name, 80),
+    kind: ["tee", "mug", "hoodie", "cap", "tote", "case", "kids", "other"].includes(p.kind) ? p.kind : "other",
+    price: Math.max(0, Math.round(Number(p.price) || 0)),
+    cost: Math.max(0, Math.round(Number(p.cost) || 0)),
+    short: clean(p.short, 90),
+    desc: clean(p.desc, 600),
+    image: clean(p.image, 300),
+    sizes: Array.isArray(p.sizes) ? p.sizes.slice(0, 12).map((x) => clean(x, 12)).filter(Boolean) : [],
+    colors,
+    model: Boolean(p.model),
+    active: p.active !== false
+  };
+}
+
+exports.handler = async (event) => {
+  const path = (event.path || "").replace(/^\/\.netlify\/functions\/api/, "").replace(/^\/api/, "") || "/";
+  const q = event.queryStringParameters || {};
+  try {
+    if (event.httpMethod === "OPTIONS") return json(204, {});
+
+    /* ---------- عام ---------- */
+    if (path === "/health") {
+      try {
+        const s = blobs("hebra");
+        await s.setJSON("health", { at: new Date().toISOString() });
+        const back = await s.get("health", { type: "json" });
+        return json(200, { ok: true, blobs: true, readBack: back && back.at });
+      } catch (e) {
+        return json(200, { ok: false, blobs: false, error: String(e && e.message || e) });
+      }
+    }
+
+    if (path === "/products" && event.httpMethod === "GET") {
+      const products = (await getProducts()).filter((p) => p.active !== false);
+      return json(200, { ok: true, products });
+    }
+    if (path === "/settings" && event.httpMethod === "GET") {
+      return json(200, { ok: true, settings: await getSettings() });
+    }
+    if (path.startsWith("/img/") && event.httpMethod === "GET") {
+      const key = decodeURIComponent(path.slice(5));
+      const s = blobs("hebra");
+      const entry = await s.getWithMetadata(key, { type: "arrayBuffer" });
+      if (!entry || !entry.data) return json(404, { ok: false });
+      return {
+        statusCode: 200,
+        headers: { "content-type": (entry.metadata && entry.metadata.type) || "image/jpeg", "cache-control": "public, max-age=31536000, immutable", ...CORS },
+        body: Buffer.from(entry.data).toString("base64"),
+        isBase64Encoded: true
+      };
+    }
+
+    /* ---------- أوردر (من المتجر) ---------- */
+    if (path === "/order" && event.httpMethod === "POST") {
+      const body = JSON.parse(event.body || "{}");
+      const c = body.customer || {};
+      const customer = { name: clean(c.name, 80), phone: clean(c.phone, 20).replace(/[\s-]/g, ""), gov: clean(c.gov, 40), address: clean(c.address, 300), notes: clean(c.notes, 300) };
+      const errors = [];
+      if (customer.name.length < 3) errors.push("name");
+      if (!/^01[0125]\d{8}$/.test(customer.phone)) errors.push("phone");
+      if (!customer.gov) errors.push("gov");
+      if (customer.address.length < 10) errors.push("address");
+
+      const products = await getProducts();
+      const items = [];
+      for (const it of (Array.isArray(body.items) ? body.items.slice(0, 20) : [])) {
+        const p = products.find((x) => x.id === it.id);
+        const qty = Math.floor(Number(it.qty));
+        if (!p || !(qty >= 1 && qty <= 20)) { errors.push("items"); continue; }
+        items.push({ id: p.id, name: p.name, price: p.price, qty, size: clean(it.size, 12), color: clean(it.color, 30), model: clean(it.model, 40), line: p.price * qty });
+      }
+      if (!items.length) errors.push("items");
+      if (errors.length) return json(422, { ok: false, error: "invalid", fields: [...new Set(errors)] });
+
+      const coupons = await getCoupons();
+      let discount = 0, couponCode = "";
+      if (body.coupon) {
+        const c = coupons.find((x) => String(x.code).toUpperCase() === clean(body.coupon, 30).toUpperCase());
+        const subtotal0 = items.reduce((a, i) => a + i.line, 0);
+        const v = couponValid(c, subtotal0);
+        if (v.ok) {
+          discount = v.discount;
+          couponCode = v.code;
+          c.used = Number(c.used || 0) + 1;
+          await setCoupons(coupons);
+        }
+      }
+
+      const now = new Date();
+      const orderNo = `HB-${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+      const subtotal = items.reduce((s, i) => s + i.line, 0);
+      const settings = await getSettings();
+      const surcharge = Math.max(0, Math.round(Number((settings.shipping || {})[customer.gov] || 0)));
+      const total = Math.max(0, subtotal - discount + surcharge);
+      const order = { id: orderNo, orderNo, createdAt: now.toISOString(), status: "new", customer, items, subtotal, discount, coupon: couponCode, surcharge, total, payment: "cod" };
+
+      const orders = await getOrders();
+      orders.unshift(order);
+      await setOrders(orders.slice(0, 2000));
+
+      let notified = false;
+      const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
+      if (token && chat) {
+        const lines = items.map((i) => `• ${i.name}${i.size ? ` مقاس ${i.size}` : ""} × ${i.qty} = ${i.line} ج.م`);
+        const couponLine = couponCode ? `كوبون ${couponCode}: -${discount} ج.م` : "";
+        const shipLine = surcharge > 0 ? `شحن إضافي (${customer.gov}): +${surcharge} ج.م` : "";
+        const text = [`🛒 طلب جديد في ${(await getSettings()).storeName} — ${orderNo}`, "", `👤 ${customer.name}`, `📱 ${customer.phone}`, `🗺️ ${customer.gov}`, `🏠 ${customer.address}`, customer.notes ? `📝 ${customer.notes}` : "", "", ...lines, "", couponLine, shipLine, `الإجمالي: ${total} ج.م — دفع عند الاستلام`].filter(Boolean).join("\n");
+        try {
+          const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }) });
+          const out = await r.json().catch(() => ({}));
+          notified = Boolean(out && out.ok);
+        } catch (e) { /* ignore */ }
+      }
+      return json(200, { ok: true, orderNo, total, subtotal, discount, surcharge, notified });
+    }
+
+    if (path === "/coupon" && event.httpMethod === "POST") {
+      const body = JSON.parse(event.body || "{}");
+      const code = clean(body.code, 30).toUpperCase();
+      const subtotal = Math.max(0, Math.round(Number(body.subtotal) || 0));
+      const c = (await getCoupons()).find((x) => String(x.code).toUpperCase() === code);
+      const v = couponValid(c, subtotal);
+      if (!v.ok) return json(200, { ok: false, error: v.reason });
+      return json(200, { ok: true, code: v.code, discount: v.discount, type: v.type, value: v.value });
+    }
+
+    if (path === "/track" && event.httpMethod === "GET") {
+      const orderNo = clean(q.orderNo, 40);
+      const phone4 = clean(q.phone4, 8).replace(/\D/g, "");
+      if (!orderNo || phone4.length < 4) return json(422, { ok: false, error: "missing" });
+      const orders = await getOrders();
+      const o = orders.find((x) => x.orderNo.toUpperCase() === orderNo.toUpperCase());
+      if (!o) return json(404, { ok: false, error: "not-found" });
+      if (String(o.customer.phone).slice(-4) !== phone4) return json(403, { ok: false, error: "wrong-phone" });
+      return json(200, { ok: true, order: { orderNo: o.orderNo, status: o.status, createdAt: o.createdAt, total: o.total, items: o.items.map((i) => ({ name: i.name, qty: i.qty, size: i.size, line: i.line })) } });
+    }
+
+    /* ---------- أدمن ---------- */
+    if (path === "/admin/login" && event.httpMethod === "POST") {
+      const body = JSON.parse(event.body || "{}");
+      if (!PASSWORD) return json(500, { ok: false, error: "no-password-configured" });
+      const given = String(body.password || "");
+      const ok = given.length === PASSWORD.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(PASSWORD));
+      if (!ok) return json(401, { ok: false, error: "wrong-password" });
+      const token = sign({ exp: Date.now() + 30 * 24 * 3600 * 1000 });
+      return json(200, { ok: true }, { "set-cookie": `hebra_admin=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${30 * 24 * 3600}` });
+    }
+    if (path === "/admin/logout" && event.httpMethod === "POST") {
+      return json(200, { ok: true }, { "set-cookie": "hebra_admin=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0" });
+    }
+    if (path === "/admin/session" && event.httpMethod === "GET") {
+      return json(200, { ok: isAdmin(event) });
+    }
+    if (path.startsWith("/admin/") && !isAdmin(event)) return json(401, { ok: false, error: "unauthorized" });
+
+    if (path === "/admin/products" && event.httpMethod === "GET") {
+      return json(200, { ok: true, products: await getProducts(), settings: await getSettings() });
+    }
+    if (path === "/admin/products" && (event.httpMethod === "POST" || event.httpMethod === "PUT")) {
+      const body = JSON.parse(event.body || "{}");
+      const p = normalizeProduct(body.product || body);
+      if (!p.name || !p.price) return json(422, { ok: false, error: "name-and-price" });
+      const list = await getProducts();
+      const i = list.findIndex((x) => x.id === p.id);
+      if (i >= 0) list[i] = p; else list.unshift(p);
+      await setProducts(list);
+      return json(200, { ok: true, product: p, count: list.length });
+    }
+    if (path === "/admin/products" && event.httpMethod === "DELETE") {
+      const list = (await getProducts()).filter((x) => x.id !== q.id);
+      await setProducts(list);
+      return json(200, { ok: true, count: list.length });
+    }
+    if (path === "/admin/upload" && event.httpMethod === "POST") {
+      const body = JSON.parse(event.body || "{}");
+      const dataUrl = String(body.dataUrl || "");
+      const m = dataUrl.match(/^data:(image\/[a-z+]+);base64,(.+)$/i);
+      if (!m) return json(422, { ok: false, error: "bad-image" });
+      const buf = Buffer.from(m[2], "base64");
+      if (buf.length > 6 * 1024 * 1024) return json(413, { ok: false, error: "too-big" });
+      const ext = m[1] === "image/png" ? "png" : m[1] === "image/webp" ? "webp" : "jpg";
+      const key = `img/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const s = blobs("hebra");
+      await s.set(key, buf, { metadata: { type: m[1] } });
+      return json(200, { ok: true, url: `/api/${key}` });
+    }
+    if (path === "/admin/coupons" && event.httpMethod === "GET") {
+      return json(200, { ok: true, coupons: await getCoupons() });
+    }
+    if (path === "/admin/coupons" && (event.httpMethod === "POST" || event.httpMethod === "PUT")) {
+      const body = JSON.parse(event.body || "{}");
+      const c = body.coupon || {};
+      const code = clean(c.code, 30).toUpperCase().replace(/\s+/g, "");
+      if (code.length < 3) return json(422, { ok: false, error: "code" });
+      const list = await getCoupons();
+      const item = {
+        code,
+        type: c.type === "fixed" ? "fixed" : "percent",
+        value: Math.max(0, Math.round(Number(c.value) || 0)),
+        expiresAt: c.expiresAt ? clean(c.expiresAt, 30) : "",
+        maxUses: Math.max(0, Math.round(Number(c.maxUses) || 0)),
+        used: Number(c.used || 0),
+        active: c.active !== false
+      };
+      const i = list.findIndex((x) => String(x.code).toUpperCase() === code);
+      if (i >= 0) list[i] = { ...list[i], ...item, used: list[i].used || item.used }; else list.unshift(item);
+      await setCoupons(list);
+      return json(200, { ok: true, coupon: item });
+    }
+    if (path === "/admin/coupons" && event.httpMethod === "DELETE") {
+      const list = (await getCoupons()).filter((x) => String(x.code).toUpperCase() !== String(q.code || "").toUpperCase());
+      await setCoupons(list);
+      return json(200, { ok: true, count: list.length });
+    }
+
+    if (path === "/admin/settings" && (event.httpMethod === "POST" || event.httpMethod === "PUT")) {
+      const body = JSON.parse(event.body || "{}");
+      const current = await getSettings();
+      const next = { ...current, storeName: clean(body.storeName || current.storeName, 40), shippingLine: clean(body.shippingLine || current.shippingLine, 80), contact: clean(body.contact || current.contact, 30), whatsappNote: clean(body.whatsappNote || current.whatsappNote, 60) };
+      if (body.shipping && typeof body.shipping === "object") {
+        const ship = {};
+        for (const [k, v] of Object.entries(body.shipping).slice(0, 40)) ship[clean(k, 40)] = Math.max(0, Math.round(Number(v) || 0));
+        next.shipping = ship;
+      }
+      const s = blobs("hebra");
+      await s.setJSON("settings", next);
+      return json(200, { ok: true, settings: next });
+    }
+    if (path === "/admin/orders" && event.httpMethod === "GET") {
+      return json(200, { ok: true, orders: (await getOrders()).slice(0, 200) });
+    }
+    if (path === "/admin/orders" && event.httpMethod === "PATCH") {
+      const body = JSON.parse(event.body || "{}");
+      const orders = await getOrders();
+      const o = orders.find((x) => x.id === body.id);
+      if (!o) return json(404, { ok: false });
+      o.status = ["new", "confirmed", "shipped", "delivered", "cancelled"].includes(body.status) ? body.status : o.status;
+      await setOrders(orders);
+      return json(200, { ok: true, order: o });
+    }
+
+    return json(404, { ok: false, error: "not-found", path });
+  } catch (e) {
+    return json(500, { ok: false, error: "server", detail: String(e && e.message || e) });
+  }
+};
