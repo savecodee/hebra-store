@@ -1,1 +1,0 @@
-{"functions":[{"bundler":"zisi","buildData":{"runtimeAPIVersion":1},"mainFile":"/workspace/pod-store/netlify/functions/order.js","name":"order","priority":10,"runtimeVersion":"nodejs22.x","path":"/workspace/pod-store/.netlify/functions/order.zip","runtime":"js"}],"system":{"arch":"x64","platform":"linux"},"timestamp":1798061216867,"version":1}
