@@ -164,7 +164,7 @@ exports.handler = async (event) => {
       if (!customer.gov) errors.push("gov");
       if (customer.address.length < 10) errors.push("address");
 
-      const products = await getProducts();
+      const products = (await getProducts()).filter((p) => p.active !== false);
       const items = [];
       for (const it of (Array.isArray(body.items) ? body.items.slice(0, 20) : [])) {
         const p = products.find((x) => x.id === it.id);
@@ -187,12 +187,11 @@ exports.handler = async (event) => {
         const c = coupons.find((x) => String(x.code).toUpperCase() === clean(body.coupon, 30).toUpperCase());
         const subtotal0 = items.reduce((a, i) => a + i.line, 0);
         const v = couponValid(c, subtotal0);
-        if (v.ok) {
-          discount = v.discount;
-          couponCode = v.code;
-          c.used = Number(c.used || 0) + 1;
-          await setCoupons(coupons);
-        }
+        if (!v.ok) return json(422, { ok: false, error: "coupon-invalid", reason: v.reason });
+        discount = v.discount;
+        couponCode = v.code;
+        c.used = Number(c.used || 0) + 1;
+        await setCoupons(coupons);
       }
 
       const now = new Date();
@@ -263,12 +262,6 @@ exports.handler = async (event) => {
       const orderNo = clean(q.orderNo, 40);
       const phone4 = clean(q.phone4, 8).replace(/\D/g, "");
       if (!orderNo || phone4.length < 4) return json(422, { ok: false, error: "missing" });
-      const withImage = items.filter((i) => i.customerImage);
-      if (withImage.length && body.customerImageConsent !== true) {
-        return json(422, { ok: false, error: "consent-required" });
-      }
-      const customerImage = withImage.length ? withImage[0].customerImage : null;
-
       const orders = await getOrders();
       const o = orders.find((x) => x.orderNo.toUpperCase() === orderNo.toUpperCase());
       if (!o) return json(404, { ok: false, error: "not-found" });
@@ -377,12 +370,6 @@ exports.handler = async (event) => {
     }
     if (path === "/admin/orders" && event.httpMethod === "PATCH") {
       const body = JSON.parse(event.body || "{}");
-      const withImage = items.filter((i) => i.customerImage);
-      if (withImage.length && body.customerImageConsent !== true) {
-        return json(422, { ok: false, error: "consent-required" });
-      }
-      const customerImage = withImage.length ? withImage[0].customerImage : null;
-
       const orders = await getOrders();
       const o = orders.find((x) => x.id === body.id);
       if (!o) return json(404, { ok: false });
