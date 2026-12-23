@@ -282,9 +282,11 @@ footer a.wa{color:var(--green);font-weight:600}
 .ok-screen .order-no{display:inline-block;margin-top:14px;background:var(--ink);color:var(--cream);border-radius:12px;padding:8px 14px;font-family:var(--font-display);letter-spacing:.5px}
 
 /* ===== ظهور بالتمرير ===== */
-.reveal{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
-.reveal.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+/* المحتوى ظاهر افتراضيًا في CSS. الجافاسكريبت بس هو اللي بيخفي .reveal
+   (كلاس .pre) ويشيله لما العنصر يبان. لو الجافاسكريبت وقع أو اتأخر، المحتوى بيفضل ظاهر. */
+.reveal{transition:opacity .6s ease,transform .6s ease}
+.reveal.pre{opacity:0;transform:translateY(14px)}
+@media (prefers-reduced-motion:reduce){.reveal{transition:none}.reveal.pre{opacity:1;transform:none}}
 
 
 /* ===== حركة أقوى (transform/opacity بس) ===== */
