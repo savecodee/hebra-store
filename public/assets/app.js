@@ -104,7 +104,7 @@ function productCard(p) {
     </a>
     <div class="card-body">
       <h3>${p.name}</h3>
-      <p class="short">${p.short}</p>
+      <p class="short">${p.short || p.productType || ""}</p>
       <div class="price-row">
         <div class="price">${fmt(p.price)}<small>${SHIPPING_LINE}</small></div>
         <a class="card-link" href="product.html?id=${p.id}">شوف المنتج</a>
@@ -114,7 +114,7 @@ function productCard(p) {
 }
 
 /* ---------- الصفحة الرئيسية ---------- */
-const KIND_LABELS = { tee: "تيشيرتات", mug: "مجات", hoodie: "هودي", cap: "كابات", tote: "شنط", case: "كفرات", kids: "أطفال", other: "حاجات تانية" };
+const KIND_LABELS = { tee: "ملابس", mug: "مجات", hoodie: "هودي وسويت", cap: "كابات", tote: "شنط", case: "كفرات وأكسسوارات", kids: "أطفال", stationery: "ستيشنري", decor: "ديكور ومنزل", apron: "أبريونات", keychain: "مفاتيح", other: "حاجات تانية" };
 const homeState = { kind: "all", q: "", sort: "new" };
 
 function filteredProducts() {
@@ -197,6 +197,7 @@ function initTrack() {
             </div>
             <p style="font-size:13px;color:var(--ink-soft);margin-top:6px">${new Date(o.createdAt).toLocaleString("ar-EG")}</p>
             <div style="font-size:13.5px;margin:10px 0">${o.items.map((i) => `• ${i.name}${i.size ? " (" + i.size + ")" : ""} × ${i.qty}`).join("<br>")}</div>
+            ${o.hasImage ? '<p style="font-size:13px;color:var(--ink-soft)">صورة العميل: مرفوعة</p>' : ""}
             <b>${o.total} ج.م</b> — دفع عند الاستلام
           </div>`;
         out.hidden = false;
@@ -255,6 +256,27 @@ function initProduct() {
         <div class="err">اكتب موديل الموبايل عشان نقدر نجهز الكفر.</div>
       </div>` : ""}
 
+      ${p.acceptsCustomerImage ? `
+      <div class="opt" id="cimg-block">
+        <label>صورة الطبعة (من موبايلك)</label>
+        <div class="cimg-picker">
+          <div class="cimg-preview" id="cimg-preview">
+            <img id="cimg-product" src="${p.image}" alt="">
+            <img id="cimg-overlay" alt="" hidden>
+            <button type="button" class="cimg-clear" id="cimg-clear" hidden aria-label="شيل الصورة">×</button>
+          </div>
+          <div class="cimg-side">
+            <label class="btn btn-ghost" for="cimg-input" style="cursor:pointer">ارفع صورة</label>
+            <input id="cimg-input" type="file" accept="image/*" capture="environment" hidden>
+            <div class="hint">JPG أو PNG أو WEBP أو HEIC، لحد ١٥ ميجا، وأقل دقة ١٢٠٠ بكسل في أصغر ضلع.</div>
+            <div class="err" id="cimg-err"></div>
+            <label class="cimg-consent" id="cimg-consent-wrap" hidden>
+              <input type="checkbox" id="cimg-consent"> الصورة بتاعتي وموافق تطبعوها
+            </label>
+          </div>
+        </div>
+      </div>` : ""}
+
       <div class="opt">
         <label>الكمية</label>
         <div class="qty" id="qty">
@@ -269,6 +291,56 @@ function initProduct() {
       </ul>
       <button class="btn btn-ghost" id="share-btn" type="button" style="margin-top:14px">شارك المنتج</button>
     </div>`;
+
+  const cimg = { key: "", name: "" };
+  const cimgInput = document.getElementById("cimg-input");
+  if (cimgInput) {
+    const overlay = document.getElementById("cimg-overlay");
+    const clearBtn = document.getElementById("cimg-clear");
+    const err = document.getElementById("cimg-err");
+    const consentWrap = document.getElementById("cimg-consent-wrap");
+    const consent = document.getElementById("cimg-consent");
+    cimgInput.onchange = async (ev) => {
+      const file = ev.target.files[0];
+      if (!file) return;
+      err.textContent = "";
+      const okTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic", "image/heif"];
+      if (!okTypes.includes(file.type.toLowerCase())) { err.textContent = "الملف لازم يكون صورة (JPG أو PNG أو WEBP أو HEIC)."; return; }
+      if (file.size > 15 * 1024 * 1024) { err.textContent = "الصورة أكبر من ١٥ ميجا."; return; }
+      // اقرأ الصورة واعرضها
+      const dataUrl = await new Promise((res) => {
+        const fr = new FileReader();
+        fr.onload = () => res(fr.result);
+        fr.onerror = () => res("");
+        fr.readAsDataURL(file);
+      });
+      if (!dataUrl) { err.textContent = "مش قادرين نقرا الصورة، جرّب صورة تانية."; return; }
+      const dims = await new Promise((res) => {
+        const im = new Image();
+        im.onload = () => res({ w: im.naturalWidth, h: im.naturalHeight });
+        im.onerror = () => res(null);
+        im.src = dataUrl;
+      });
+      if (!dims) { err.textContent = "المتصفح مش قادر يعرض الصيغة دي. حوّلها لـJPG وجرّب تاني."; return; }
+      if (Math.min(dims.w, dims.h) < 1200) {
+        err.textContent = "دقة الصورة قليلة (" + dims.w + "×" + dims.h + "). الطبعة ممكن تطلع مش واضحة — تقدر تكمّل لو عايز.";
+      }
+      // ارفع الأصل من غير تصغير
+      const up = await fetch("/api/customer-image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ dataUrl, name: file.name }) });
+      const uj = await up.json();
+      if (!uj.ok) { err.textContent = uj.error === "too-big" ? "الصورة أكبر من ١٥ ميجا." : "الرفع مرفض، جرّب تاني."; return; }
+      cimg.key = uj.key; cimg.name = file.name;
+      overlay.src = dataUrl; overlay.hidden = false;
+      clearBtn.hidden = false;
+      consentWrap.hidden = false;
+    };
+    clearBtn.onclick = () => {
+      cimg.key = ""; cimg.name = "";
+      cimgInput.value = "";
+      overlay.hidden = true; clearBtn.hidden = true; consentWrap.hidden = true;
+      consent.checked = false; err.textContent = "";
+    };
+  }
 
   const qtyVal = document.getElementById("qty-val");
   document.getElementById("qty").addEventListener("click", (e) => {
@@ -337,7 +409,12 @@ function initProduct() {
       }
       modelField.dataset.invalid = "false";
     }
-    addToCart({ id: p.id, size: state.size, color: state.color, model, qty: state.qty });
+    if (cimg.key && !document.getElementById("cimg-consent").checked) {
+      document.getElementById("cimg-err").textContent = "لازم توافق إن الصورة بتاعتك وإننا نطبعها.";
+      document.getElementById("cimg-consent").focus();
+      return;
+    }
+    addToCart({ id: p.id, size: state.size, color: state.color, model, qty: state.qty, customerImage: cimg.key, customerImageName: cimg.name });
     popCartBadge();
     const btn = document.getElementById("add-btn");
     btn.textContent = "تمت الإضافة ✓";
@@ -366,7 +443,7 @@ function initCart() {
   list.innerHTML = cart.map((l) => {
     const p = byId(l.id);
     const key = lineKey(l);
-    const meta = [p.sizes.length ? `مقاس ${l.size}` : "", p.colors.length ? colorName(p, l.color) : "", l.model ? `موديل: ${l.model}` : ""].filter(Boolean).join(" • ");
+    const meta = [p.sizes.length ? `مقاس ${l.size}` : "", p.colors.length ? colorName(p, l.color) : "", l.model ? `موديل: ${l.model}` : "", l.customerImage ? "صورة العميل: مرفوعة" : ""].filter(Boolean).join(" • ");
     return `
       <article class="citem" data-key="${key}">
         <img src="${p.image}" alt="${p.name}" width="78" height="78">
@@ -436,7 +513,7 @@ function initCheckout() {
 
   document.getElementById("co-items").innerHTML = cart.map((l) => {
     const p = byId(l.id);
-    const meta = [p.sizes.length ? `مقاس ${l.size}` : "", p.colors.length ? colorName(p, l.color) : "", l.model ? `موديل: ${l.model}` : "", `× ${l.qty}`].filter(Boolean).join(" • ");
+    const meta = [p.sizes.length ? `مقاس ${l.size}` : "", p.colors.length ? colorName(p, l.color) : "", l.model ? `موديل: ${l.model}` : "", l.customerImage ? "صورة العميل: مرفوعة" : "", `× ${l.qty}`].filter(Boolean).join(" • ");
     return `<div class="m-item"><img src="${p.image}" alt=""><div class="t"><b>${p.name}</b><br><span class="meta">${meta}</span></div><div class="p">${fmt(p.price * l.qty)}</div></div>`;
   }).join("");
   document.getElementById("co-total").textContent = fmt(cartTotal());
@@ -520,7 +597,8 @@ function initCheckout() {
         body: JSON.stringify({
           customer: data,
           coupon: appliedCoupon,
-          items: cart.map((l) => ({ id: l.id, size: l.size, color: l.color, model: l.model, qty: l.qty }))
+          customerImageConsent: cart.some((l) => l.customerImage) ? true : undefined,
+          items: cart.map((l) => ({ id: l.id, size: l.size, color: l.color, model: l.model, qty: l.qty, customerImage: l.customerImage || "", customerImageName: l.customerImageName || "" }))
         })
       });
       const out = await res.json().catch(() => ({}));
