@@ -165,6 +165,22 @@ function renderProducts() {
     </div>`).join("");
 }
 
+const TYPE_CATALOG = {"كابات": ["cap", ["Classic Cap", "Trucker Cap", "Bucket Hat", "Washed Cap"]], "جرابات وأكسسوارات موبايل": ["case", ["Phone Case", "Tough Phone Case", "AirPods Case", "AirPods Pro Case", "Pop Socket", "Crossbody Strap"]], "شنط": ["tote", ["Standard Tote Bag", "Allover Print Tote Bag", "Laptop Sleeve", "Puffy Laptop Folder"]], "ملابس": ["tee", ["Regular T-Shirt", "Boulevard Oversized T-Shirt", "Parasola Oversized T-Shirt", "Cropped Oversized T-Shirt", "Stitched Oversized T-Shirt", "Washed Oversized T-Shirt", "Regular Long Sleeves", "Washed Oversized Long Sleeves", "Boulevard Oversized Tank Top", "Washed Oversized Tank Top", "Polo T-Shirt"]], "هودي وسويت": ["hoodie", ["Standard Oversized Hoodie", "Premium Oversized Hoodie", "Washed Oversized Hoodie", "Cropped Oversized Hoodie", "Long Oversized Hoodie", "Standard Oversized Crewneck", "Premium Oversized Crewneck", "Fleece Blanket Hoodie"]], "أطفال": ["kids", ["Kids Regular T-Shirt", "Kids Regular Hoodie"]], "ماجات": ["mug", ["Classic Mug", "Magic Mug"]], "ستيشنري": ["stationery", ["Spiral Hard Notebook", "Spiral Soft Notebook", "Standard Mouse Pad", "Stickers Sheet", "UV DTF Stickers Pack"]], "ديكور ومنزل": ["decor", ["Round Acrylic Coaster", "Round Wooden Coaster", "Square Wooden Coaster", "Cushion", "Framed Poster", "Microfiber Beach Towel"]], "أبريونات": ["apron", ["Chef Apron", "Allover Print Apron"]], "مفاتيح": ["keychain", ["Acrylic Key Chain"]]};
+
+function typeOptions(p) {
+  const current = p ? `${p.kind || "other"}|${p.productType || ""}` : "";
+  let html = `<option value="other|" ${!current ? "selected" : ""}>— اختار النوع —</option>`;
+  for (const [group, [kind, items]] of Object.entries(TYPE_CATALOG)) {
+    html += `<optgroup label="${group}">`;
+    for (const name of items) {
+      const val = `${kind}|${name}`;
+      html += `<option value="${esc(val)}" ${current === val ? "selected" : ""}>${name}</option>`;
+    }
+    html += `</optgroup>`;
+  }
+  return html;
+}
+
 function colorRows(colors) {
   const list = (colors && colors.length ? colors : [{ name: "", hex: "#15150F" }]);
   return list.map((c) => `<div class="colors-row"><input type="color" value="${esc(c.hex || "#15150F")}" data-chex><input placeholder="اسم اللون" value="${esc(c.name || "")}" data-cname><button class="btn-s" type="button" onclick="this.parentNode.remove()">×</button></div>`).join("");
@@ -184,10 +200,12 @@ function openEditor(p) {
       <div class="f"><label>التكلفة (مش بتظهر للعميل)</label><input id="e-cost" inputmode="numeric" value="${p ? (p.cost || "") : ""}"></div>
     </div>
     <div class="two">
-      <div class="f"><label>النوع</label><select id="e-kind">
-        ${["tee:تيشيرت","mug:مج","hoodie:هودي","cap:كاب","tote:توت باج","case:كفر","kids:تيشيرت أطفال","other:حاجة تانية"].map(o => { const parts=o.split(":"); return `<option value="${parts[0]}" ${p && p.kind===parts[0] ? "selected":""}>${parts[1]}</option>`; }).join("")}
-      </select></div>
+      <div class="f"><label>النوع (كتالوج المطبعة)</label><select id="e-kind">${typeOptions(p)}</select></div>
       <div class="f"><label>ظاهر في المتجر؟</label><select id="e-active"><option value="1" ${!p || p.active !== false ? "selected":""}>ظاهر</option><option value="0" ${p && p.active === false ? "selected":""}>مخفي</option></select></div>
+    </div>
+    <div class="f"><label>يقبل صورة من العميل</label>
+      <select id="e-cimg"><option value="1" ${p && p.acceptsCustomerImage ? "selected" : ""}>مفعّل — العميل يرفع صورته</option><option value="0" ${!p || !p.acceptsCustomerImage ? "selected" : ""}>مقفول</option></select>
+      <div class="hint">لما يتفعّل، صفحة المنتج بتظهر فيها خانة رفع صورة ومعاينة على صورة المنتج.</div>
     </div>
     <div class="f"><label>سطر قصير تحت الاسم</label><input id="e-short" value="${esc(p ? p.short : "")}"></div>
     <div class="f"><label>الوصف</label><textarea id="e-desc" rows="3">${esc(p ? p.desc : "")}</textarea></div>
@@ -224,7 +242,8 @@ function openEditor(p) {
       product: {
         id: p ? p.id : undefined,
         name: document.getElementById("e-name").value.trim(),
-        kind: document.getElementById("e-kind").value,
+        kind: (document.getElementById("e-kind").value.split("|")[0]) || "other",
+        productType: document.getElementById("e-kind").value.split("|")[1] || "",
         price: Number(document.getElementById("e-price").value) || 0,
         cost: Number(document.getElementById("e-cost").value) || 0,
         short: document.getElementById("e-short").value.trim(),
@@ -232,6 +251,7 @@ function openEditor(p) {
         sizes: document.getElementById("e-sizes").value.split(",").map((s) => s.trim()).filter(Boolean),
         colors,
         image: imageUrl,
+        acceptsCustomerImage: document.getElementById("e-cimg").value === "1",
         active: document.getElementById("e-active").value === "1"
       }
     };
@@ -273,13 +293,27 @@ async function loadOrders() {
       </div>
       <div class="pmeta" style="margin:6px 0">${esc(o.customer.name)} · ${esc(o.customer.phone)} · ${esc(o.customer.gov)}<br>${esc(o.customer.address)}</div>
       <div style="font-size:13px;margin-bottom:8px">${o.items.map((i) => `• ${esc(i.name)}${i.size ? " (" + esc(i.size) + ")" : ""} × ${i.qty} = ${i.line} ج.م`).join("<br>")}</div>
+      ${(o.items || []).filter((i) => i.customerImage).map((i) => `
+        <div class="row2" style="margin:6px 0 10px">
+          <img class="thumb" src="${esc(i.customerImage.url)}" alt="صورة العميل">
+          <div class="grow"><div class="pmeta">صورة العميل${i.customerImage.originalName ? " · " + esc(i.customerImage.originalName) : ""}</div>
+          <a class="btn-s" style="display:inline-block;margin-top:6px" href="${esc(i.customerImage.url)}?download=1" download>تنزيل الأصل</a></div>
+        </div>`).join("")}
       <div class="row2" style="justify-content:space-between">
         <b>${o.total} ج.م</b>
+        <button class="btn-s danger" data-odel="${esc(o.id)}">مسح</button>
         <select class="status-sel" data-order="${esc(o.id)}">
           ${Object.entries(labels).map(([v, t]) => `<option value="${v}" ${o.status === v ? "selected" : ""}>${t}</option>`).join("")}
         </select>
       </div>
     </div>`).join("");
+  box.querySelectorAll("[data-odel]").forEach((btn) => {
+    btn.onclick = async () => {
+      if (!confirm("تمسح الأوردر؟")) return;
+      await api("/admin/orders?id=" + encodeURIComponent(btn.dataset.odel), { method: "DELETE" });
+      toast("اتمسح"); loadOrders();
+    };
+  });
   box.querySelectorAll("select[data-order]").forEach((sel) => {
     sel.onchange = async () => {
       await api("/admin/orders", { method: "PATCH", body: JSON.stringify({ id: sel.dataset.order, status: sel.value }) });
