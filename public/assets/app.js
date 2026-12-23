@@ -79,6 +79,30 @@ function removeLine(key) {
 const cartCount = () => readCart().reduce((s, l) => s + l.qty, 0);
 const cartTotal = () => readCart().reduce((s, l) => s + byId(l.id).price * l.qty, 0);
 
+function flyToCart(fromEl) {
+  try {
+    if (!fromEl || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const target = document.querySelector(".cart-btn");
+    if (!target) return;
+    const a = fromEl.getBoundingClientRect(), b = target.getBoundingClientRect();
+    if (!a.width || !b.width) return;
+    const dot = document.createElement("span");
+    dot.className = "fly-dot";
+    dot.style.left = (a.left + a.width / 2) + "px";
+    dot.style.top = (a.top + a.height / 2) + "px";
+    document.body.appendChild(dot);
+    const dx = (b.left + b.width / 2) - (a.left + a.width / 2);
+    const dy = (b.top + b.height / 2) - (a.top + a.height / 2);
+    const anim = dot.animate([
+      { transform: "translate3d(0,0,0) scale(1)", opacity: 1 },
+      { transform: `translate3d(${dx * 0.55}px,${dy * 0.55 - 70}px,0) scale(.8)`, opacity: 1, offset: 0.55 },
+      { transform: `translate3d(${dx}px,${dy}px,0) scale(.25)`, opacity: 0.15 }
+    ], { duration: 640, easing: "cubic-bezier(.3,.7,.3,1)" });
+    anim.onfinish = () => dot.remove();
+    setTimeout(() => dot.remove(), 900);
+  } catch (e) { /* الحركة اختيارية */ }
+}
+
 function popCartBadge() {
   document.querySelectorAll("[data-cart-count]").forEach((el) => {
     el.classList.remove("pop");
@@ -428,6 +452,7 @@ function initProduct() {
     addToCart({ id: p.id, size: state.size, color: state.color, model, qty: state.qty, customerImage: cimg.key, customerImageName: cimg.name });
     popCartBadge();
     const btn = document.getElementById("add-btn");
+    flyToCart(btn);
     btn.textContent = "تمت الإضافة ✓";
     btn.classList.add("done");
     btn.disabled = true;
