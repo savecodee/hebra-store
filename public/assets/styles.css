@@ -112,8 +112,8 @@ p{margin:0}
 }
 
 /* ===== حركة دخول الهيدلاين ===== */
-.hero h1 .w{display:inline-block;animation:rise .62s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
-@keyframes rise{from{opacity:0;transform:translateY(.42em)}to{opacity:1;transform:none}}
+.hero h1 .w{display:inline-block;animation:rise .58s cubic-bezier(.22,.61,.36,1) both;animation-delay:var(--d,0s)}
+@keyframes rise{from{opacity:0;transform:translateY(.3em)}to{opacity:1;transform:none}}
 .hero .lead,.hero-cta{animation:rise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:.26s}
 .hero-cta{animation-delay:.34s}
 .hero h1 .hl::after{transform-origin:right center;animation:sweep .55s .5s cubic-bezier(.2,.8,.2,1) both}
@@ -299,11 +299,11 @@ footer a.wa{color:var(--green);font-weight:600}
 .hero::after{width:210px;height:210px;background:rgba(31,122,87,.26);bottom:10px;inset-inline-start:-80px;animation:floatA 13s ease-in-out infinite reverse}
 @keyframes floatA{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-16px,12px,0) scale(1.08)}}
 
-.hero-art{animation:heroIn .85s cubic-bezier(.2,.8,.2,1) both .12s;will-change:transform}
-@keyframes heroIn{from{opacity:0;transform:translate3d(0,26px,0) scale(.955) rotate(-1.2deg)}to{opacity:1;transform:none}}
+.hero-art{animation:heroIn .72s cubic-bezier(.22,.61,.36,1) both .1s;will-change:transform}
+@keyframes heroIn{from{opacity:0;transform:translate3d(0,18px,0) scale(.985)}to{opacity:1;transform:none}}
 .hero-art img{will-change:transform}
 
-.grid .card{opacity:0;transform:translate3d(0,20px,0) scale(.985);transition:opacity .5s ease,transform .55s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0s)}
+.grid .card{opacity:0;transform:translate3d(0,14px,0);transition:opacity .42s ease,transform .46s cubic-bezier(.22,.61,.36,1);transition-delay:var(--d,0s)}
 .grid .card.in{opacity:1;transform:none}
 .grid.swapping{opacity:0;transform:translate3d(0,8px,0);transition:opacity .16s ease,transform .16s ease}
 
@@ -374,4 +374,27 @@ footer a.wa{color:var(--green);font-weight:600}
   .brand{font-size:16px;gap:6px}
   .logo-slot img{width:20px;height:20px}
   .cart-btn{padding:8px 10px}
+}
+
+/* ===== رفع صورة العميل ===== */
+.cimg-picker{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.cimg-preview{position:relative;width:132px;height:132px;border-radius:14px;overflow:hidden;background:var(--cream-2);border:1px solid var(--line);flex:0 0 auto}
+.cimg-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cimg-preview #cimg-overlay{opacity:.92;transform:scale(.62);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.35);inset:auto;top:50%;left:50%;width:62%;height:62%;margin:-31% 0 0 -31%;object-fit:cover}
+.cimg-clear{position:absolute;top:6px;inset-inline-end:6px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(18,18,14,.72);color:#fff;font-size:16px;line-height:1;cursor:pointer}
+.cimg-side{flex:1;min-width:150px}
+.cimg-consent{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-top:10px;font-weight:600}
+.cimg-consent input{width:auto;margin-top:2px}
+
+/* حركة هادفة: السعر وزرار الشراء */
+@keyframes priceIn{from{opacity:0;transform:translate3d(0,6px,0)}to{opacity:1;transform:none}}
+.pdp .pdp-price{animation:priceIn .45s ease both .08s}
+.pdp-media{animation:priceIn .5s ease both}
+#add-btn{transition:transform .18s ease,background .18s ease,box-shadow .18s ease}
+#add-btn:hover{box-shadow:0 10px 24px -14px rgba(255,90,31,.9)}
+@keyframes nudge{0%{transform:translateX(0)}35%{transform:translateX(-2px)}70%{transform:translateX(2px)}100%{transform:translateX(0)}}
+#add-btn.nudge{animation:nudge .32s ease}
+@media (prefers-reduced-motion:reduce){
+  .pdp .pdp-price,.pdp-media{animation:none}
+  #add-btn.nudge{animation:none}
 }
