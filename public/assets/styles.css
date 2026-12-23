@@ -335,7 +335,7 @@ footer a.wa{color:var(--green);font-weight:600}
   .pdp{grid-template-columns:1.05fr 1fr;align-items:start;gap:32px}
   .co-grid{grid-template-columns:1.25fr .9fr;align-items:start}
   .buybar{position:static;background:transparent;border:0;padding:18px 0 0;backdrop-filter:none}
-  .buybar .wrap{padding-inline:0}
+  .buybar .wrap{padding-inline:18px;max-width:1000px;margin-inline:auto}
   .hero{padding-top:52px}
   .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:28px;align-items:center}
   .hero-art{margin-top:0}
@@ -365,9 +365,14 @@ footer a.wa{color:var(--green);font-weight:600}
 .track-result{margin-top:14px}
 .status-pill{display:inline-block;background:rgba(31,122,87,.12);color:#14503A;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:700}
 
+@media (max-width:719px){
+  /* الصفحات اللي فيها شريط شراء ثابت: زرار واتساب يطلع فوقه، والفوتر ياخد مساحة أكبر */
+  body[data-page="product"] .wa-float, body[data-page="custom"] .wa-float{inset-block-end:calc(96px + env(safe-area-inset-bottom))}
+  body[data-page="product"] footer, body[data-page="custom"] footer{padding-bottom:168px}
+}
 @media (max-width:560px){
   /* clearance so the floating WhatsApp button and the buy bar never cover footer text */
-  footer{padding-bottom:96px}
+  footer{padding-bottom:112px}
   .navlink[data-hide-sm]{display:none}
   .topbar nav{gap:4px}
   .navlink{padding:8px 6px;font-size:13px}
@@ -383,6 +388,9 @@ footer a.wa{color:var(--green);font-weight:600}
 
 /* ===== رفع صورة العميل ===== */
 .cimg-picker{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.cstep .clocked{display:none;margin:6px 0 12px;font-size:13.5px;color:var(--ink-soft);background:var(--cream-2);border:1px dashed var(--line);border-radius:12px;padding:10px 12px}
+.cstep[data-locked="true"] .clocked{display:block}
+.cstep[data-locked="true"] .cstep-body{opacity:.4;filter:grayscale(.65);pointer-events:none;user-select:none}
 .cimg-preview{position:relative;width:132px;height:132px;border-radius:14px;overflow:hidden;background:var(--cream-2);border:1px solid var(--line);flex:0 0 auto}
 .cimg-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cimg-preview #cimg-overlay{opacity:.92;transform:scale(.62);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.35);inset:auto;top:50%;left:50%;width:62%;height:62%;margin:-31% 0 0 -31%;object-fit:cover}
@@ -418,3 +426,14 @@ footer a.wa{color:var(--green);font-weight:600}
 .cprod:active{transform:scale(.985)}
 @media (min-width:560px){.cgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:360px){.navlink[data-hide-xs]{display:none}}
+
+/* ===== صفحة «حط تصميمك»: عمود مريح على الموبايل ومساحة أوسع على الديسكتوب ===== */
+.custom-wrap{max-width:760px;padding-block:22px 90px}
+@media (min-width:720px){
+  /* على التابلت والديسكتوب: الخطوات جنب بعض، وزرار واتساب العائم بيختفي
+     (الفوتر فيه لينك واتساب) عشان مايغطيش أي حاجة */
+  .wa-float{display:none}
+  .custom-wrap{max-width:1000px;padding-block:30px 28px}
+  .cgrid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+  .cgrid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+}
