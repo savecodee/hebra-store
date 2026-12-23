@@ -8,18 +8,22 @@
 <meta name="description" content="اختار المنتج، ارفع تصميمك، وشوفه على المنتج قبل ما تطلب. طباعة عند الطلب والدفع عند الاستلام.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="حط تصميمك — حبرة">
+<meta property="og:image" content="https://hebr-eg.netlify.app/img/og-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:description" content="اختار المنتج، ارفع تصميمك، وشوفه على المنتج قبل ما تطلب.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/styles.css">
-<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 </head>
 <body data-page="custom">
 
 <header class="topbar">
   <div class="wrap">
-    <a class="brand" href="index.html"><span class="logo-slot"><img src="img/logo.svg" alt="" width="24" height="24"></span><span data-brand>حبرة</span></a>
+    <a class="brand" href="index.html" aria-label="حبرة"><img class="brand-logo" src="img/logo.svg" alt="حبرة" width="230" height="118"></a>
     <nav>
       <a class="navlink" data-hide-xs href="index.html#products">المنتجات</a>
       <a class="navlink navlink-accent" href="custom.html">حط تصميمك</a>
@@ -52,7 +56,7 @@
       <div class="cstep-body">
       <div class="cimg-picker">
         <div class="cimg-preview" id="cprev">
-          <img id="cprev-product" src="img/logo.svg" alt="">
+          <img id="cprev-product" src="img/icon.svg" alt="">
           <img id="cprev-overlay" alt="" hidden>
           <button type="button" class="cimg-clear" id="cclear" hidden aria-label="شيل الصورة">×</button>
         </div>
@@ -99,7 +103,7 @@
 <footer>
   <div class="wrap foot-row">
     <div>
-      <div class="brand"><span class="logo-slot"><img src="img/logo.svg" alt="" width="24" height="24"></span><span data-brand>حبرة</span></div>
+      <div class="brand"><img class="brand-logo brand-logo-sm" src="img/logo.svg" alt="حبرة" width="230" height="118"></div>
       <p>بنطبع بعد الطلب. الدفع عند الاستلام.</p>
     </div>
     <p><a class="wa" href="https://wa.me/201064177487" rel="noopener" data-wa>كلمنا على واتساب</a></p>
@@ -137,14 +141,17 @@
   if (!eligible.length) { emptyEl.hidden = false; step1.hidden = true; step2.hidden = true; step3.hidden = true; return; }
   step1.hidden = false;
   const unlock = (on) => {
-    [step2, step3].forEach((el) => { el.dataset.locked = on ? "false" : "true"; });
+    [step2, step3].forEach((el) => {
+      el.dataset.locked = on ? "false" : "true";
+      if (on) { el.classList.remove("just-unlocked"); void el.offsetWidth; el.classList.add("just-unlocked"); }
+    });
   };
 
   const state = { product: null, size: "", color: "", qty: 1, image: "", imageName: "" };
   const grid = document.getElementById("cgrid");
   grid.innerHTML = eligible.map((p) => `
     <button class="cprod" type="button" data-id="${p.id}" aria-pressed="false">
-      <img src="${p.image || "img/logo.svg"}" alt="">
+      <img src="${p.image || "img/icon.svg"}" alt="">
       <span class="cprod-name">${p.name}</span>
       <span class="cprod-price">${fmt(p.price)}</span>
     </button>`).join("");
@@ -156,7 +163,7 @@
     state.product = eligible.find((p) => p.id === b.dataset.id);
     state.size = state.product.sizes && state.product.sizes.length ? state.product.sizes[0] : "";
     state.color = state.product.colors && state.product.colors.length ? state.product.colors[0].id : "";
-    document.getElementById("cprev-product").src = state.product.image || "img/logo.svg";
+    document.getElementById("cprev-product").src = state.product.image || "img/icon.svg";
     document.getElementById("cprev-overlay").hidden = true;
     document.getElementById("cclear").hidden = true;
     document.getElementById("cconsent-wrap").hidden = true;
