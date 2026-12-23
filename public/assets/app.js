@@ -335,7 +335,7 @@ function initCheckout() {
     try {
       const res = await fetch(API_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
         body: JSON.stringify({
           customer: data,
           items: cart.map((l) => ({ id: l.id, size: l.size, color: l.color, model: l.model, qty: l.qty }))
