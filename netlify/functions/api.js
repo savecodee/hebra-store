@@ -100,7 +100,8 @@ function normalizeProduct(p) {
   return {
     id: p.id ? clean(p.id, 60) : `${slug(p.name)}-${Math.random().toString(36).slice(2, 6)}`,
     name: clean(p.name, 80),
-    kind: ["tee", "mug", "hoodie", "cap", "tote", "case", "kids", "other"].includes(p.kind) ? p.kind : "other",
+    kind: ["tee", "mug", "hoodie", "cap", "tote", "case", "kids", "stationery", "decor", "apron", "keychain", "other"].includes(p.kind) ? p.kind : "other",
+    productType: clean(p.productType, 60),
     price: Math.max(0, Math.round(Number(p.price) || 0)),
     cost: Math.max(0, Math.round(Number(p.cost) || 0)),
     short: clean(p.short, 90),
@@ -109,6 +110,7 @@ function normalizeProduct(p) {
     sizes: Array.isArray(p.sizes) ? p.sizes.slice(0, 12).map((x) => clean(x, 12)).filter(Boolean) : [],
     colors,
     model: Boolean(p.model),
+    acceptsCustomerImage: Boolean(p.acceptsCustomerImage),
     active: p.active !== false
   };
 }
@@ -138,8 +140,8 @@ exports.handler = async (event) => {
     if (path === "/settings" && event.httpMethod === "GET") {
       return json(200, { ok: true, settings: await getSettings() });
     }
-    if (path.startsWith("/img/") && event.httpMethod === "GET") {
-      const key = decodeURIComponent(path.slice(5));
+    if ((path.startsWith("/img/") || path.startsWith("/customer/")) && event.httpMethod === "GET") {
+      const key = decodeURIComponent(path.replace(/^\//, ""));
       const s = blobs("hebra");
       const entry = await s.getWithMetadata(key, { type: "arrayBuffer" });
       if (!entry || !entry.data) return json(404, { ok: false });
@@ -168,7 +170,13 @@ exports.handler = async (event) => {
         const p = products.find((x) => x.id === it.id);
         const qty = Math.floor(Number(it.qty));
         if (!p || !(qty >= 1 && qty <= 20)) { errors.push("items"); continue; }
-        items.push({ id: p.id, name: p.name, price: p.price, qty, size: clean(it.size, 12), color: clean(it.color, 30), model: clean(it.model, 40), line: p.price * qty });
+        const imgKey = it.customerImage && String(it.customerImage).startsWith("customer/") ? clean(it.customerImage, 200) : "";
+        items.push({
+          id: p.id, name: p.name, price: p.price, qty,
+          size: clean(it.size, 12), color: clean(it.color, 30), model: clean(it.model, 40),
+          line: p.price * qty,
+          customerImage: imgKey ? { key: imgKey, url: `/api/${imgKey}`, originalName: clean(it.customerImageName, 80) } : null
+        });
       }
       if (!items.length) errors.push("items");
       if (errors.length) return json(422, { ok: false, error: "invalid", fields: [...new Set(errors)] });
@@ -193,7 +201,13 @@ exports.handler = async (event) => {
       const settings = await getSettings();
       const surcharge = Math.max(0, Math.round(Number((settings.shipping || {})[customer.gov] || 0)));
       const total = Math.max(0, subtotal - discount + surcharge);
-      const order = { id: orderNo, orderNo, createdAt: now.toISOString(), status: "new", customer, items, subtotal, discount, coupon: couponCode, surcharge, total, payment: "cod" };
+      const withImage = items.filter((i) => i.customerImage);
+      if (withImage.length && body.customerImageConsent !== true) {
+        return json(422, { ok: false, error: "consent-required" });
+      }
+      const customerImage = withImage.length ? withImage[0].customerImage : null;
+
+      const order = { id: orderNo, orderNo, createdAt: now.toISOString(), status: "new", customer, items, subtotal, discount, coupon: couponCode, surcharge, total, payment: "cod", customerImage };
 
       const orders = await getOrders();
       orders.unshift(order);
@@ -207,12 +221,32 @@ exports.handler = async (event) => {
         const shipLine = surcharge > 0 ? `شحن إضافي (${customer.gov}): +${surcharge} ج.م` : "";
         const text = [`🛒 طلب جديد في ${(await getSettings()).storeName} — ${orderNo}`, "", `👤 ${customer.name}`, `📱 ${customer.phone}`, `🗺️ ${customer.gov}`, `🏠 ${customer.address}`, customer.notes ? `📝 ${customer.notes}` : "", "", ...lines, "", couponLine, shipLine, `الإجمالي: ${total} ج.م — دفع عند الاستلام`].filter(Boolean).join("\n");
         try {
-          const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }) });
+          const api = customerImage
+            ? { method: "sendPhoto", body: { chat_id: chat, photo: `https://hebr-eg.netlify.app${customerImage.url}`, caption: `${text}\n\nصورة العميل: مرفوعة` } }
+            : { method: "sendMessage", body: { chat_id: chat, text, disable_web_page_preview: true } };
+          const r = await fetch(`https://api.telegram.org/bot${token}/${api.method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(api.body) });
           const out = await r.json().catch(() => ({}));
           notified = Boolean(out && out.ok);
         } catch (e) { /* ignore */ }
       }
       return json(200, { ok: true, orderNo, total, subtotal, discount, surcharge, notified });
+    }
+
+    if (path === "/customer-image" && event.httpMethod === "POST") {
+      const body = JSON.parse(event.body || "{}");
+      const dataUrl = String(body.dataUrl || "");
+      const m = dataUrl.match(/^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i);
+      if (!m) return json(422, { ok: false, error: "bad-image" });
+      const type = m[1].toLowerCase();
+      const allowed = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic", "image/heif"];
+      if (!allowed.includes(type)) return json(415, { ok: false, error: "type" });
+      const buf = Buffer.from(m[2], "base64");
+      if (buf.length > 15 * 1024 * 1024) return json(413, { ok: false, error: "too-big" });
+      const ext = type.includes("png") ? "png" : type.includes("webp") ? "webp" : type.includes("hei") ? "heic" : "jpg";
+      const key = `customer/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+      const store = blobs("hebra");
+      await store.set(key, buf, { metadata: { type, name: clean(body.name, 80) } });
+      return json(200, { ok: true, key, url: `/api/${key}`, originalName: clean(body.name, 80) });
     }
 
     if (path === "/coupon" && event.httpMethod === "POST") {
@@ -229,11 +263,17 @@ exports.handler = async (event) => {
       const orderNo = clean(q.orderNo, 40);
       const phone4 = clean(q.phone4, 8).replace(/\D/g, "");
       if (!orderNo || phone4.length < 4) return json(422, { ok: false, error: "missing" });
+      const withImage = items.filter((i) => i.customerImage);
+      if (withImage.length && body.customerImageConsent !== true) {
+        return json(422, { ok: false, error: "consent-required" });
+      }
+      const customerImage = withImage.length ? withImage[0].customerImage : null;
+
       const orders = await getOrders();
       const o = orders.find((x) => x.orderNo.toUpperCase() === orderNo.toUpperCase());
       if (!o) return json(404, { ok: false, error: "not-found" });
       if (String(o.customer.phone).slice(-4) !== phone4) return json(403, { ok: false, error: "wrong-phone" });
-      return json(200, { ok: true, order: { orderNo: o.orderNo, status: o.status, createdAt: o.createdAt, total: o.total, items: o.items.map((i) => ({ name: i.name, qty: i.qty, size: i.size, line: i.line })) } });
+      return json(200, { ok: true, order: { orderNo: o.orderNo, status: o.status, createdAt: o.createdAt, total: o.total, hasImage: Boolean(o.customerImage), items: o.items.map((i) => ({ name: i.name, qty: i.qty, size: i.size, line: i.line })) } });
     }
 
     /* ---------- أدمن ---------- */
@@ -330,8 +370,19 @@ exports.handler = async (event) => {
     if (path === "/admin/orders" && event.httpMethod === "GET") {
       return json(200, { ok: true, orders: (await getOrders()).slice(0, 200) });
     }
+    if (path === "/admin/orders" && event.httpMethod === "DELETE") {
+      const list = (await getOrders()).filter((x) => x.id !== q.id);
+      await setOrders(list);
+      return json(200, { ok: true, count: list.length });
+    }
     if (path === "/admin/orders" && event.httpMethod === "PATCH") {
       const body = JSON.parse(event.body || "{}");
+      const withImage = items.filter((i) => i.customerImage);
+      if (withImage.length && body.customerImageConsent !== true) {
+        return json(422, { ok: false, error: "consent-required" });
+      }
+      const customerImage = withImage.length ? withImage[0].customerImage : null;
+
       const orders = await getOrders();
       const o = orders.find((x) => x.id === body.id);
       if (!o) return json(404, { ok: false });
