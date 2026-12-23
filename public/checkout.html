@@ -15,7 +15,7 @@
 
 <header class="topbar">
   <div class="wrap">
-    <a class="brand" href="index.html"><span class="dot"></span><span data-brand>حبرة</span></a>
+    <a class="brand" href="index.html"><span class="logo-slot"><img src="img/logo.svg" alt="" width="24" height="24"></span><span data-brand>حبرة</span></a>
     <nav>
       <a class="navlink" href="cart.html">السلة</a>
       <a class="cart-btn" href="cart.html" aria-label="السلة">السلة <span class="cart-count" data-cart-count data-empty="true">0</span></a>
@@ -54,7 +54,8 @@
       <h1>وصلنا طلبك</h1>
       <p>هنكلمك على <b id="ok-phone"></b> نأكد الطلب قبل ما نطبع. الدفع عند الاستلام.</p>
       <div class="order-no">رقم الطلب: <span id="ok-no"></span></div>
-      <p style="margin-top:16px"><a class="btn btn-ghost" href="index.html">رجوع للمتجر</a></p>
+      <p id="ok-total" style="margin-top:10px;font-weight:700"></p>
+      <p style="margin-top:16px"><a class="btn btn-primary" id="ok-track" href="track.html">تابع الطلب</a> <a class="btn btn-ghost" href="index.html">رجوع للمتجر</a></p>
     </div>
 
     <div id="co-body" hidden>
@@ -105,6 +106,16 @@
             <div class="mini" id="co-items"></div>
             <div class="summary">
               <div class="row"><span>التوصيل</span><span>علينا — داخل السعر</span></div>
+              <div class="field" style="margin:10px 0 4px">
+                <label for="coupon" style="color:#F7F2E7">كود خصم (اختياري)</label>
+                <div style="display:flex;gap:8px">
+                  <input id="coupon" type="text" placeholder="كود الخصم" autocomplete="off" style="flex:1;background:rgba(247,242,231,.1);border-color:rgba(247,242,231,.25);color:#F7F2E7">
+                  <button class="btn btn-ghost" id="coupon-apply" type="button" style="color:#F7F2E7;border-color:rgba(247,242,231,.3);padding:10px 14px">تطبيق</button>
+                </div>
+                <div class="hint" id="coupon-msg" style="color:rgba(247,242,231,.8)"></div>
+              </div>
+              <div class="row" id="ship-row" hidden><span>شحن إضافي للمحافظة</span><span id="ship-val">0 ج.م</span></div>
+              <div class="row" id="discount-row" hidden><span>الخصم</span><span id="discount-val">0 ج.م</span></div>
               <div class="row total"><span>الإجمالي</span><span id="co-total">0 ج.م</span></div>
               <p class="note">السعر شامل الشحن والتوصيل علينا. الدفع عند الاستلام.</p>
               <button class="btn btn-primary btn-block" id="co-submit" type="submit">أكد الطلب</button>
@@ -120,12 +131,25 @@
 <footer>
   <div class="wrap foot-row">
     <div>
-      <div class="brand"><span class="dot"></span><span data-brand>حبرة</span></div>
+      <div class="brand"><span class="logo-slot"><img src="img/logo.svg" alt="" width="24" height="24"></span><span data-brand>حبرة</span></div>
       <p>بنطبع بعد الطلب. الدفع عند الاستلام.</p>
     </div>
     <p><a class="wa" href="https://wa.me/201064177487" rel="noopener">كلمنا على واتساب</a></p>
+  <div class="wrap" style="margin-top:14px">
+    <nav class="footlinks">
+      <a href="about.html">من نحن</a>
+      <a href="shipping.html">الشحن والتوصيل</a>
+      <a href="returns.html">الاستبدال والاسترجاع</a>
+      <a href="faq.html">الأسئلة الشائعة</a>
+      <a href="privacy.html">الخصوصية</a>
+      <a href="contact.html">تواصل معنا</a>
+      <a href="track.html">تتبع الطلب</a>
+    </nav>
   </div>
 </footer>
+<a class="wa-float" href="https://wa.me/201064177487" rel="noopener" aria-label="كلمنا على واتساب" data-wa>
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20Zm4.5-5.9c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.8c-.1.2-.3.2-.5.1a6.5 6.5 0 0 1-1.9-1.2 7 7 0 0 1-1.3-1.6c-.1-.2 0-.3.1-.4l.4-.5c.1-.1.1-.3.2-.4v-.4l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.4c.1.2 1.5 2.4 3.7 3.3 1.3.5 1.8.6 2.5.5.4-.1 1.2-.5 1.4-1 .2-.5.2-.9.1-1 0-.1-.2-.1-.4-.2Z"/></svg>
+</a>
 
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
