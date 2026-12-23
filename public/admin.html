@@ -288,7 +288,7 @@ async function loadOrders() {
   box.innerHTML = list.map((o) => `
     <div class="card2">
       <div class="row2" style="justify-content:space-between">
-        <b>${esc(o.orderNo)}</b>
+        <b>${esc(o.orderNo)}</b>${(o.items || []).some((i) => i.customerImage) ? '<span class="status-pill" style="background:rgba(255,90,31,.14);color:#B33A0B">تصميم عميل</span>' : ""}
         <span class="pmeta">${new Date(o.createdAt).toLocaleString("ar-EG")}</span>
       </div>
       <div class="pmeta" style="margin:6px 0">${esc(o.customer.name)} · ${esc(o.customer.phone)} · ${esc(o.customer.gov)}<br>${esc(o.customer.address)}</div>
