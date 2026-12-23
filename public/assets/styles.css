@@ -52,6 +52,8 @@ p{margin:0}
 }
 .topbar .wrap{display:flex;align-items:center;gap:10px;height:60px;flex-wrap:nowrap}
 .brand{display:flex;align-items:center;gap:8px;font-family:var(--font-display);font-weight:700;font-size:19px;white-space:nowrap;flex:0 1 auto;min-width:0}
+.brand-logo{height:36px;width:auto;display:block}
+.brand-logo-sm{height:28px}
 .logo-slot{display:inline-flex;flex:0 0 auto}
 .logo-slot img{width:22px;height:22px;display:block;border-radius:50%}
 .brand .dot{
@@ -308,8 +310,7 @@ footer a.wa{color:var(--green);font-weight:600}
 @keyframes heroIn{from{opacity:0;transform:translate3d(0,18px,0) scale(.985)}to{opacity:1;transform:none}}
 .hero-art img{will-change:transform}
 
-.grid .card{opacity:0;transform:translate3d(0,14px,0);transition:opacity .42s ease,transform .46s cubic-bezier(.22,.61,.36,1);transition-delay:var(--d,0s)}
-.grid .card.in{opacity:1;transform:none}
+.grid .card{transition:opacity .5s cubic-bezier(.22,.68,.24,1),transform .55s cubic-bezier(.22,.68,.24,1);transition-delay:var(--d,0s)}
 .grid.swapping{opacity:0;transform:translate3d(0,8px,0);transition:opacity .16s ease,transform .16s ease}
 
 .card:active{transform:scale(.985)}
@@ -380,10 +381,12 @@ footer a.wa{color:var(--green);font-weight:600}
   .navlink{padding:8px 6px;font-size:13px}
   .cart-btn{padding:9px 11px;font-size:13px}
   .brand{font-size:17px}
+  .brand-logo{height:32px}
 }
 @media (max-width:340px){
   .navlink{padding:6px 4px;font-size:12px}
   .brand{font-size:16px;gap:6px}
+  .brand-logo{height:29px}
   .logo-slot img{width:20px;height:20px}
   .cart-btn{padding:8px 10px}
 }
@@ -438,4 +441,68 @@ footer a.wa{color:var(--green);font-weight:600}
   .custom-wrap{max-width:1000px;padding-block:30px 28px}
   .cgrid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
   .cgrid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+}
+
+
+/* ===== حركة أقوى: transform/opacity بس، من غير أي تغيير في صور المنتجات ===== */
+@keyframes vtOut{to{opacity:0;transform:translate3d(0,-12px,0) scale(.994)}}
+@keyframes vtIn{from{opacity:0;transform:translate3d(0,16px,0) scale(.994)}}
+::view-transition-old(root){animation:vtOut .22s ease both}
+::view-transition-new(root){animation:vtIn .34s cubic-bezier(.22,.68,.24,1) both}
+
+.reveal{transition:opacity .7s cubic-bezier(.22,.68,.24,1),transform .7s cubic-bezier(.22,.68,.24,1)}
+.reveal.pre{opacity:0;transform:translate3d(0,30px,0) scale(.985)}
+
+.perks .perk:nth-child(2){transition-delay:.07s}
+.perks .perk:nth-child(3){transition-delay:.14s}
+.perks .perk:nth-child(4){transition-delay:.21s}
+
+.hero-art{animation:heroIn .9s cubic-bezier(.22,.68,.24,1) both .06s}
+@keyframes heroIn{from{opacity:0;transform:translate3d(0,30px,0) scale(.966)}to{opacity:1;transform:none}}
+.hero-art::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(115deg,transparent 34%,rgba(255,255,255,.6) 47%,transparent 60%);
+  transform:translateX(-135%);animation:sheen 1.15s .5s cubic-bezier(.3,.7,.3,1) 1 both;
+}
+@keyframes sheen{to{transform:translateX(135%)}}
+
+.card{transition:transform .32s cubic-bezier(.22,.68,.24,1),box-shadow .32s cubic-bezier(.22,.68,.24,1),border-color .3s ease}
+.card:hover{transform:translate3d(0,-7px,0)}
+.card-media::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 42%,rgba(255,90,31,.18) 50%,transparent 58%);
+  transform:translateX(-140%);transition:transform .75s cubic-bezier(.22,.68,.24,1);
+}
+.card:hover .card-media::after{transform:translateX(140%)}
+@media (hover:hover){.card:hover .card-media img{transform:none}}
+.card-link{position:relative}
+.card-link::after{content:"";position:absolute;inset-inline:0;bottom:-3px;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:right;transition:transform .32s cubic-bezier(.22,.68,.24,1)}
+.card:hover .card-link::after{transform:scaleX(1)}
+
+.fly-dot{position:fixed;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--accent);box-shadow:0 8px 18px -6px rgba(255,90,31,.65);z-index:90;pointer-events:none}
+
+.buybar:not([hidden]){animation:barUp .45s cubic-bezier(.22,.68,.24,1) both}
+@keyframes barUp{from{transform:translate3d(0,110%,0)}to{transform:none}}
+
+.cstep.just-unlocked{animation:unlockPulse .8s ease-out both}
+@keyframes unlockPulse{0%{box-shadow:0 0 0 0 rgba(255,90,31,.45)}100%{box-shadow:0 0 0 20px rgba(255,90,31,0)}}
+
+.chip[aria-pressed="true"]{animation:chipPop .3s cubic-bezier(.34,1.4,.5,1)}
+@keyframes chipPop{0%{transform:scale(1)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+
+.field{animation:fieldIn .5s cubic-bezier(.22,.68,.24,1) both}
+.field:nth-of-type(2){animation-delay:.06s}
+.field:nth-of-type(3){animation-delay:.12s}
+.field:nth-of-type(4){animation-delay:.18s}
+@keyframes fieldIn{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
+
+.panel{animation:panelIn .55s cubic-bezier(.22,.68,.24,1) both}
+@keyframes panelIn{from{opacity:0;transform:translate3d(0,20px,0)}to{opacity:1;transform:none}}
+
+@media (prefers-reduced-motion:reduce){
+  .hero-art::after,.card-media::after,.fly-dot{display:none!important}
+  .reveal,.grid .card{transition:none!important;transform:none!important;opacity:1!important}
+  .buybar:not([hidden]),.cstep.just-unlocked,.chip[aria-pressed="true"],.field,.panel{animation:none!important}
+  .card:hover,.card:active{transform:none}
+  ::view-transition-old(root),::view-transition-new(root){animation:none!important}
 }
