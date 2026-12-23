@@ -14,9 +14,15 @@ const GOVERNORATES = [
   "قنا", "الأقصر", "أسوان", "البحر الأحمر", "الوادي الجديد", "مطروح"
 ];
 
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "content-type",
+  "access-control-allow-methods": "POST, OPTIONS"
+};
+
 const json = (statusCode, obj) => ({
   statusCode,
-  headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...CORS },
   body: JSON.stringify(obj)
 });
 
@@ -138,6 +144,7 @@ async function saveOrder(order) {
 
 exports.handler = async (event) => {
   try {
+    if (event.httpMethod === "OPTIONS") return json(204, {});
     if (event.httpMethod !== "POST") return json(405, { ok: false, error: "method" });
 
     const body = JSON.parse(event.body || "{}");
