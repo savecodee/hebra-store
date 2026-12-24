@@ -522,6 +522,9 @@ exports.handler = async (event) => {
       try { const g = await get("hebra/orders", { access: "public", token }); out.steps.get = g ? { statusCode: g.statusCode, size: g.blob && g.blob.size, uploadedAt: g.blob && g.blob.uploadedAt } : null; } catch (e) { out.steps.get = { error: String((e && e.message) || e) }; }
       try { const u = await fetch(`${out.base}/hebra/orders`, { cache: "no-store" }); const b = await u.arrayBuffer(); out.steps.url = { status: u.status, len: b.byteLength, cc: u.headers.get("cache-control"), age: u.headers.get("age") }; } catch (e) { out.steps.url = { error: String((e && e.message) || e) }; }
       try { const cur = await getOrders(); out.steps.getOrders = { count: cur.length, first: cur[0] && cur[0].orderNo }; } catch (e) { out.steps.getOrders = { error: String((e && e.message) || e) }; }
+      const readAll = async (stream) => { const reader = stream.getReader(); let n = 0; for (;;) { const { done, value } = await reader.read(); if (done) break; n += value ? value.length : 0; } return n; };
+      try { const g2 = await get("hebra/orders", { access: "public", token, headers: { "cache-control": "no-cache", pragma: "no-cache" } }); out.steps.getNoCache = g2 ? { statusCode: g2.statusCode, bytes: g2.stream ? await readAll(g2.stream) : 0, cc: g2.headers && g2.headers.get("cache-control"), age: g2.headers && g2.headers.get("age") } : null; } catch (e) { out.steps.getNoCache = { error: String((e && e.message) || e) }; }
+      try { const g3 = await get("hebra/orders", { access: "public", token }); out.steps.getPlain = g3 ? { statusCode: g3.statusCode, bytes: g3.stream ? await readAll(g3.stream) : 0, age: g3.headers && g3.headers.get("age") } : null; } catch (e) { out.steps.getPlain = { error: String((e && e.message) || e) }; }
       return json(200, out);
     }
     if (path === "/admin/products" && event.httpMethod === "GET") {
