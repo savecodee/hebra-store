@@ -514,6 +514,16 @@ exports.handler = async (event) => {
     }
     if (path.startsWith("/admin/") && !isAdmin(event)) return json(401, { ok: false, error: "unauthorized" });
 
+    if (path === "/admin/blob-debug" && event.httpMethod === "GET") {
+      const { head, get } = require("@vercel/blob");
+      const token = process.env.BLOB_READ_WRITE_TOKEN;
+      const out = { token: Boolean(token), base: process.env.BLOB_PUBLIC_BASE || null, steps: {} };
+      try { const h = await head("hebra/orders", { token }); out.steps.head = { size: h.size, uploadedAt: h.uploadedAt, url: h.url }; } catch (e) { out.steps.head = { error: String((e && e.message) || e) }; }
+      try { const g = await get("hebra/orders", { access: "public", token }); out.steps.get = g ? { statusCode: g.statusCode, size: g.blob && g.blob.size, uploadedAt: g.blob && g.blob.uploadedAt } : null; } catch (e) { out.steps.get = { error: String((e && e.message) || e) }; }
+      try { const u = await fetch(`${out.base}/hebra/orders`, { cache: "no-store" }); const b = await u.arrayBuffer(); out.steps.url = { status: u.status, len: b.byteLength, cc: u.headers.get("cache-control"), age: u.headers.get("age") }; } catch (e) { out.steps.url = { error: String((e && e.message) || e) }; }
+      try { const cur = await getOrders(); out.steps.getOrders = { count: cur.length, first: cur[0] && cur[0].orderNo }; } catch (e) { out.steps.getOrders = { error: String((e && e.message) || e) }; }
+      return json(200, out);
+    }
     if (path === "/admin/products" && event.httpMethod === "GET") {
       return json(200, { ok: true, products: await getProducts(), settings: await getSettings() });
     }
