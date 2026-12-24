@@ -5,7 +5,9 @@ const API_URL = "https://hebr-eg.netlify.app/api/order";
 const fmt = (n) => `${String(Number(n).toLocaleString("en-US")).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d])} ج.م`;
 
 /* البيانات من الـAPI (Blobs). لو الـAPI وقع، بنرجع لملفات الموقع. */
+let dataError = false; // آخر محاولة تحميل للمنتجات فشلت
 async function loadData() {
+  dataError = false;
   try {
     const res = await fetch("/api/products", { cache: "no-store" });
     const out = await res.json();
@@ -29,7 +31,8 @@ async function loadData() {
       } catch (e) { /* settings اختيارية */ }
       return;
     }
-  } catch (e) { /* fallback */ }
+    dataError = true; // السيرفر ردّ بس من غير قايمة منتجات
+  } catch (e) { dataError = true; /* fallback */ }
   try {
     const res = await fetch("assets/prices.json", { cache: "no-store" });
     const prices = await res.json();
@@ -215,7 +218,20 @@ function paintGrid() {
   if (!grid) return;
   const list = filteredProducts();
   if (!PRODUCTS.length) {
-    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><h2>المنتجات بتنزل قريب</h2><p>بنجهّز أول دفعة. لو عندك تصميم عايز تطبعه، ابعتهولنا على واتساب.</p><a class="btn btn-primary" href="#" data-wa>كلمنا على واتساب</a></div>`;
+    if (dataError) {
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><h2>المنتجات مش راضية تحمّل</h2><p>النت فصل أو السيرفر ما ردّش. جرّب تاني، ولو ما اشتغلتش كلمنا على واتساب.</p><div class="empty-actions"><button class="btn btn-primary" type="button" data-retry>جرّب تاني</button><a class="btn" href="#" data-wa>كلمنا على واتساب</a></div></div>`;
+      const retry = grid.querySelector("[data-retry]");
+      if (retry) retry.addEventListener("click", async () => {
+        retry.disabled = true;
+        retry.textContent = "بنجرّب...";
+        await loadData();
+        applyBrand();
+        paintCartBadge();
+        paintGrid();
+      });
+    } else {
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><h2>المنتجات بتنزل قريب</h2><p>بنجهّز أول دفعة. لو عندك تصميم عايز تطبعه، ابعتهولنا على واتساب.</p><a class="btn btn-primary" href="#" data-wa>كلمنا على واتساب</a></div>`;
+    }
     document.querySelectorAll("[data-wa]").forEach((el) => { el.href = `https://wa.me/${BRAND.whatsapp}`; });
     return;
   }
@@ -1124,6 +1140,7 @@ function initParallax() {
 
 window.STORE_READY = (async () => {
   await loadData();
+  if (dataError) { await new Promise((r) => setTimeout(r, 1500)); await loadData(); }
   applyBrand();
   paintCartBadge();
   initHome();
@@ -1137,7 +1154,8 @@ window.STORE_READY = (async () => {
 })();
 document.addEventListener("DOMContentLoaded", () => window.STORE_READY);
 
-/* ---------- PWA ---------- */
+/* ---------- PWA: تحديث ذاتي ---------- */
+const BUILD = (document.querySelector('meta[name="build"]') || {}).content || "";
 if ("serviceWorker" in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   let reloaded = false;
@@ -1146,20 +1164,75 @@ if ("serviceWorker" in navigator) {
     reloaded = true;
     location.reload();
   });
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").then((reg) => {
-      reg.update().catch(() => {});
-      reg.addEventListener("updatefound", () => {
+  let reg = null;
+  let lastCheck = 0;
+  const checkUpdate = (force) => {
+    if (!reg) return;
+    const now = Date.now();
+    if (!force && now - lastCheck < 30000) return; // مش أكتر من مرة كل ٣٠ ثانية
+    lastCheck = now;
+    reg.update().catch(() => {});
+    if (reg.waiting) { try { reg.waiting.postMessage("skip-waiting"); } catch (e) {} }
+  };
+  const startSW = () => {
+    // updateViaCache: none = المتصفح ما يعتمدش على كاش HTTP لملف الـsw.js
+    navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then((r) => {
+      reg = r;
+      checkUpdate(true);
+      r.addEventListener("updatefound", () => {
         const bar = document.getElementById("sw-update");
         if (bar) bar.hidden = false;
+        const w = r.installing;
+        if (w) w.addEventListener("statechange", () => {
+          if (w.state === "installed" && navigator.serviceWorker.controller) {
+            try { w.postMessage("skip-waiting"); } catch (e) {}
+          }
+        });
       });
-      // رجوع للصفحة: دوّر على نسخة جديدة
+      // كل رجوع للتطبيق: دور على نسخة جديدة
       document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") reg.update().catch(() => {});
+        if (document.visibilityState === "visible") checkUpdate();
       });
+      window.addEventListener("pageshow", () => checkUpdate());
+      setInterval(() => { if (document.visibilityState === "visible") checkUpdate(true); }, 5 * 60 * 1000);
     }).catch(() => {});
-  });
+  };
+  if (document.readyState === "complete") startSW();
+  else window.addEventListener("load", startSW);
 }
+
+/* لو النسخة اللي شغالة مش نسخة السيرفر: نعيد التحميل، ولو لسه قديمة نفصل الـSW
+   ونمسح الكاش كله. ده اللي بيفكّ أي تطبيق مثبّت ماسك نسخة قديمة. */
+async function checkBuildStamp() {
+  if (!BUILD) return;
+  try {
+    const r = await fetch("/build.json?t=" + Date.now(), { cache: "no-store" });
+    const d = await r.json();
+    if (!d || !d.build || d.build === BUILD) return;
+    const key = "hebra_stale_" + d.build;
+    let tries = 0;
+    try { tries = Number(sessionStorage.getItem(key) || 0); } catch (e) {}
+    if (tries >= 2) return;
+    try { sessionStorage.setItem(key, String(tries + 1)); } catch (e) {}
+    if (tries === 0) {
+      location.replace(location.pathname + "?v=" + encodeURIComponent(d.build) + location.hash);
+      return;
+    }
+    try {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((x) => x.unregister()));
+    } catch (e) {}
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    } catch (e) {}
+    location.replace(location.pathname + "?v=" + Date.now() + location.hash);
+  } catch (e) { /* مفيش نت: عادي */ }
+}
+checkBuildStamp();
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") checkBuildStamp();
+});
 
 let deferredPrompt = null;
 const installBar = () => document.getElementById("install-bar");

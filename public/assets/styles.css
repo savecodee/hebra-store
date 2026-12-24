@@ -1,5 +1,6 @@
 /* ===== حبرة — نظام تصميم واحد ===== */
 :root{
+  color-scheme:only light;             /* الموقع فاتح بس: مفيش قلب ألوان تلقائي في المتصفحات و ويب فيو */
   --ink:#12120E; --ink-soft:#3A3A31; --cream:#F7F2E7; --cream-2:#EFE7D6; --card:#FFFDF8;
   --accent:#FF5A1F;            /* خلفيات وبادجات بس */
   --accent-ink:#B33A0B;        /* نص أورانج على خلفية فاتحة — 5.33:1 */
@@ -541,3 +542,6 @@ body[data-page="product"] .wa-float,body[data-page="custom"] .wa-float,body[data
 
 /* عناصر hidden ما تظهرش حتى لو الكلاس بيديها display */
 .btn-note[hidden],.hint[hidden],.err[hidden]{display:none}
+
+/* حالة فشل تحميل المنتجات: زرار "جرّب تاني" جنب واتساب */
+.empty-actions{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:1rem}

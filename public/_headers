@@ -1,0 +1,14 @@
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/build.json
+  Cache-Control: no-store, max-age=0
+
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/manifest.json
+  Cache-Control: public, max-age=0, must-revalidate

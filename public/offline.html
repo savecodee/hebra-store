@@ -2,10 +2,22 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<!--build-stamp-->
+<meta name="build" content="d0ab1d6444">
+<script>(function(){var m=document.querySelector('meta[name=build]'),B=m&&m.content;if(!B)return;
+function bust(){try{var k="hb_r_"+B;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");}catch(e){}
+var u=location.href.split("#")[0];location.replace(u+(u.indexOf("?")<0?"?":"&")+"v="+B+location.hash);}
+function check(){fetch("/build.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()})
+.then(function(d){if(d&&d.build&&d.build!==B)bust()}).catch(function(){});}
+check();document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")check()});})();</script>
+<!--/build-stamp-->
+<meta name="color-scheme" content="only light">
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#F7F2E7">
 <title>مفيش نت — حبرة</title>
-<link rel="stylesheet" href="assets/styles.css">
+<link rel="stylesheet" href="assets/styles.css?v=d0ab1d6444">
 <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
