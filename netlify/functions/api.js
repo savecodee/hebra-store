@@ -46,7 +46,19 @@ function readCookie(event, name) {
 }
 const isAdmin = (event) => Boolean(verify(readCookie(event, "hebra_admin")));
 
-const DEFAULT_SETTINGS = { storeName: "حبرة", shippingLine: "شامل الشحن • التوصيل علينا", contact: "201064177487", whatsappNote: "كلمنا على واتساب", shipping: {} };
+const DEFAULT_SETTINGS = { storeName: "حبرة", shippingLine: "شامل الشحن", contact: "201064177487", whatsappNote: "كلمنا على واتساب", shipping: {}, kinds: [], models: [], deposit: { enabled: true, percent: 50, number: "01064177487" }, telegramChat: "", offers: { text: "", endAt: "" }, pixelId: "", bundles: { enabled: true, tiers: [{ qty: 2, percent: 10 }, { qty: 3, percent: 15 }] } };
+
+function normalizeOptions(list) {
+  return (Array.isArray(list) ? list : []).slice(0, 8).map((o) => ({
+    id: slug(o.id || o.label || "opt"),
+    label: clean(o.label, 40),
+    values: (Array.isArray(o.values) ? o.values : []).slice(0, 60).map((v) => ({
+      id: slug(v.id || v.label || "v"),
+      label: clean(v.label, 40),
+      extra: Math.max(0, Math.round(num(v.extra)))
+    })).filter((v) => v.label)
+  })).filter((o) => o.label && o.values.length);
+}
 
 async function getProducts() {
   const s = blobs("hebra");
@@ -90,6 +102,9 @@ async function setOrders(list) {
   await s.setJSON("orders", list);
 }
 
+const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+const toEnDigits = (v) => String(v == null ? "" : v).replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d))).replace(/[،,٬\s]/g, "").trim();
+const num = (v) => { const n = Number(toEnDigits(v)); return Number.isFinite(n) ? n : 0; };
 const clean = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
 const slug = (s) => clean(s, 40).toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g, "-").replace(/^-|-$/g, "") || "p";
 
@@ -100,17 +115,20 @@ function normalizeProduct(p) {
   return {
     id: p.id ? clean(p.id, 60) : `${slug(p.name)}-${Math.random().toString(36).slice(2, 6)}`,
     name: clean(p.name, 80),
-    kind: ["tee", "mug", "hoodie", "cap", "tote", "case", "kids", "stationery", "decor", "apron", "keychain", "other"].includes(p.kind) ? p.kind : "other",
+    kind: slug(p.kind || "other"),
     productType: clean(p.productType, 60),
-    price: Math.max(0, Math.round(Number(p.price) || 0)),
-    cost: Math.max(0, Math.round(Number(p.cost) || 0)),
+    price: Math.max(0, Math.round(num(p.price))),
+    cost: Math.max(0, Math.round(num(p.cost))),
+    depositFixed: Math.max(0, Math.round(num(p.depositFixed))),
     short: clean(p.short, 90),
     desc: clean(p.desc, 600),
     image: clean(p.image, 300),
     sizes: Array.isArray(p.sizes) ? p.sizes.slice(0, 12).map((x) => clean(x, 12)).filter(Boolean) : [],
+    options: normalizeOptions(p.options),
     colors,
     model: Boolean(p.model),
     acceptsCustomerImage: Boolean(p.acceptsCustomerImage),
+    note: clean(p.note, 140),
     active: p.active !== false
   };
 }
@@ -140,7 +158,7 @@ exports.handler = async (event) => {
     if (path === "/settings" && event.httpMethod === "GET") {
       return json(200, { ok: true, settings: await getSettings() });
     }
-    if ((path.startsWith("/img/") || path.startsWith("/customer/")) && event.httpMethod === "GET") {
+    if ((path.startsWith("/img/") || path.startsWith("/customer/") || path.startsWith("/deposit/") || path.startsWith("/deposit-proof/")) && event.httpMethod === "GET") {
       const key = decodeURIComponent(path.replace(/^\//, ""));
       const s = blobs("hebra");
       const entry = await s.getWithMetadata(key, { type: "arrayBuffer" });
@@ -154,6 +172,7 @@ exports.handler = async (event) => {
     }
 
     /* ---------- أوردر (من المتجر) ---------- */
+    const now0 = () => new Date().toISOString();
     if (path === "/order" && event.httpMethod === "POST") {
       const body = JSON.parse(event.body || "{}");
       const c = body.customer || {};
@@ -171,10 +190,20 @@ exports.handler = async (event) => {
         const qty = Math.floor(Number(it.qty));
         if (!p || !(qty >= 1 && qty <= 20)) { errors.push("items"); continue; }
         const imgKey = it.customerImage && String(it.customerImage).startsWith("customer/") ? clean(it.customerImage, 200) : "";
+        const chosen = [];
+        let extra = 0;
+        for (const g of (p.options || [])) {
+          const raw = String((it.opts || {})[g.id] || "");
+          const v = g.values.find((x) => x.id === raw) || g.values.find((x) => x.label === raw) || g.values[0];
+          if (!v) continue;
+          chosen.push({ label: g.label, value: v.label });
+          extra += Number(v.extra) || 0;
+        }
+        const gross = (p.price + extra) * qty;
         items.push({
-          id: p.id, name: p.name, price: p.price, qty,
-          size: clean(it.size, 12), color: clean(it.color, 30), model: clean(it.model, 40),
-          line: p.price * qty,
+          id: p.id, name: p.name, price: p.price, qty, opts: chosen, extra,
+          line: gross,
+          depositFixed: Math.max(0, Math.round(Number(p.depositFixed) || 0)),
           customerImage: imgKey ? { key: imgKey, url: `/api/${imgKey}`, originalName: clean(it.customerImageName, 80) } : null
         });
       }
@@ -198,37 +227,73 @@ exports.handler = async (event) => {
       const orderNo = `HB-${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
       const subtotal = items.reduce((s, i) => s + i.line, 0);
       const settings = await getSettings();
+      const bcfg = settings.bundles || {};
+      const tiers = (bcfg.enabled !== false && Array.isArray(bcfg.tiers)) ? bcfg.tiers.slice().sort((x, y) => y.qty - x.qty) : [];
+      const pctFor = (qty) => { const t = tiers.find((x) => qty >= Number(x.qty)); return t ? Math.min(90, Math.max(0, Math.round(Number(t.percent) || 0))) : 0; };
+      let bundleDiscount = 0;
+      for (const it of items) {
+        const pct = pctFor(it.qty);
+        it.bundlePercent = pct;
+        it.bundleDiscount = pct > 0 ? Math.round(it.line * pct / 100) : 0;
+        bundleDiscount += it.bundleDiscount;
+      }
       const surcharge = Math.max(0, Math.round(Number((settings.shipping || {})[customer.gov] || 0)));
-      const total = Math.max(0, subtotal - discount + surcharge);
+      const total = Math.max(0, subtotal - bundleDiscount - discount + surcharge);
       const withImage = items.filter((i) => i.customerImage);
       if (withImage.length && body.customerImageConsent !== true) {
         return json(422, { ok: false, error: "consent-required" });
       }
       const customerImage = withImage.length ? withImage[0].customerImage : null;
 
-      const order = { id: orderNo, orderNo, createdAt: now.toISOString(), status: "new", customer, items, subtotal, discount, coupon: couponCode, surcharge, total, payment: "cod", customerImage };
+      const depCfg = settings.deposit || {};
+      const wantDeposit = depCfg.enabled !== false;
+      const proofKey = body.depositProof && String(body.depositProof).startsWith("deposit-proof/") ? clean(body.depositProof, 200) : "";
+      if (wantDeposit && !proofKey) return json(422, { ok: false, error: "deposit-required" });
+      let deposit = null;
+      if (wantDeposit) {
+        const pct = Math.min(100, Math.max(1, Math.round(Number(depCfg.percent) || 50)));
+        const fixedSum = items.reduce((s2, i) => s2 + (i.depositFixed > 0 ? i.depositFixed * i.qty : 0), 0);
+        const amount = Math.min(total, Math.max(1, fixedSum > 0 ? fixedSum : Math.round(total * pct / 100)));
+        deposit = { amount, remaining: Math.max(0, total - amount), percent: pct, number: clean(depCfg.number, 30), paid: false, paidAt: null, proof: { key: proofKey, url: `/api/${proofKey}`, at: now0() }, rejectedAt: null };
+      }
+      const order = { id: orderNo, orderNo, createdAt: now.toISOString(), status: deposit ? "deposit_pending" : "new", customer, items, subtotal, bundleDiscount, discount, coupon: couponCode, surcharge, total, payment: deposit ? "deposit" : "cod", deposit, customerImage };
 
       const orders = await getOrders();
       orders.unshift(order);
       await setOrders(orders.slice(0, 2000));
 
       let notified = false;
-      const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
+      const token = process.env.TELEGRAM_BOT_TOKEN, chat = String(settings.telegramChat || process.env.TELEGRAM_CHAT_ID || "").trim();
       if (token && chat) {
         const lines = items.map((i) => `• ${i.name}${i.size ? ` مقاس ${i.size}` : ""} × ${i.qty} = ${i.line} ج.م`);
         const couponLine = couponCode ? `كوبون ${couponCode}: -${discount} ج.م` : "";
         const shipLine = surcharge > 0 ? `شحن إضافي (${customer.gov}): +${surcharge} ج.م` : "";
-        const text = [`🛒 طلب جديد في ${(await getSettings()).storeName} — ${orderNo}`, "", `👤 ${customer.name}`, `📱 ${customer.phone}`, `🗺️ ${customer.gov}`, `🏠 ${customer.address}`, customer.notes ? `📝 ${customer.notes}` : "", "", ...lines, "", couponLine, shipLine, `الإجمالي: ${total} ج.م — دفع عند الاستلام`].filter(Boolean).join("\n");
+        const itemLines = items.map((i) => `• ${i.name}${i.opts && i.opts.length ? " — " + i.opts.map((o) => `${o.label}: ${o.value}`).join(" · ") : ""} × ${i.qty} = ${i.line} ج.م`);
+        const bundleLine = bundleDiscount > 0 ? `خصم الكمية: -${bundleDiscount} ج.م` : "";
+        const payLine = deposit
+          ? [`💰 الإجمالي: ${total} ج.م`, `عربون ${deposit.percent}%: ${deposit.amount} ج.م — مستني تأكيد`, `الباقي عند الاستلام: ${deposit.remaining} ج.م`, `التحصيل: إنستاباي أو محفظة ${deposit.number}`]
+          : [`💰 الإجمالي: ${total} ج.م — دفع عند الاستلام`];
+        const text = [`🛒 طلب جديد في ${settings.storeName} — ${orderNo}`, "", `👤 ${customer.name}`, `📱 ${customer.phone}`, `🗺️ ${customer.gov}`, `🏠 ${customer.address}`, customer.notes ? `📝 ${customer.notes}` : "", "", ...itemLines, "", bundleLine, couponLine, shipLine, ...payLine].filter(Boolean).join("\n");
+        const replyMarkup = deposit ? { inline_keyboard: [[{ text: "✅ تأكيد العربون", callback_data: `dep:${orderNo}:paid` }, { text: "❌ رفض", callback_data: `dep:${orderNo}:reject` }]] } : undefined;
         try {
+          const proofUrl = deposit && deposit.proof ? `https://hebr-eg.netlify.app${deposit.proof.url}` : "";
           const api = customerImage
-            ? { method: "sendPhoto", body: { chat_id: chat, photo: `https://hebr-eg.netlify.app${customerImage.url}`, caption: `${text}\n\nصورة العميل: مرفوعة` } }
-            : { method: "sendMessage", body: { chat_id: chat, text, disable_web_page_preview: true } };
+            ? { method: "sendPhoto", body: { chat_id: chat, photo: `https://hebr-eg.netlify.app${customerImage.url}`, caption: `${text}\n\nصورة العميل: مرفوعة`, reply_markup: replyMarkup } }
+            : proofUrl
+              ? { method: "sendPhoto", body: { chat_id: chat, photo: proofUrl, caption: `${text}\n\n🧾 صورة تحويل العربون مرفوعة`, reply_markup: replyMarkup } }
+              : { method: "sendMessage", body: { chat_id: chat, text, disable_web_page_preview: true, reply_markup: replyMarkup } };
           const r = await fetch(`https://api.telegram.org/bot${token}/${api.method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(api.body) });
           const out = await r.json().catch(() => ({}));
           notified = Boolean(out && out.ok);
+          if (out && out.ok && out.result && out.result.message_id) {
+            order.telegramMessageId = out.result.message_id;
+            const fresh = await getOrders();
+            const idx = fresh.findIndex((x) => x.id === order.id);
+            if (idx >= 0) { fresh[idx].telegramMessageId = out.result.message_id; await setOrders(fresh); }
+          }
         } catch (e) { /* ignore */ }
       }
-      return json(200, { ok: true, orderNo, total, subtotal, discount, surcharge, notified });
+      return json(200, { ok: true, orderNo, total, subtotal, discount, surcharge, notified, deposit: deposit ? { amount: deposit.amount, remaining: deposit.remaining, percent: deposit.percent, number: deposit.number, proof: true } : null });
     }
 
     if (path === "/customer-image" && event.httpMethod === "POST") {
@@ -240,12 +305,28 @@ exports.handler = async (event) => {
       const allowed = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic", "image/heif"];
       if (!allowed.includes(type)) return json(415, { ok: false, error: "type" });
       const buf = Buffer.from(m[2], "base64");
-      if (buf.length > 15 * 1024 * 1024) return json(413, { ok: false, error: "too-big" });
+      if (buf.length > 10 * 1024 * 1024) return json(413, { ok: false, error: "too-big" });
       const ext = type.includes("png") ? "png" : type.includes("webp") ? "webp" : type.includes("hei") ? "heic" : "jpg";
       const key = `customer/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
       const store = blobs("hebra");
       await store.set(key, buf, { metadata: { type, name: clean(body.name, 80) } });
       return json(200, { ok: true, key, url: `/api/${key}`, originalName: clean(body.name, 80) });
+    }
+
+    if (path === "/deposit-image" && event.httpMethod === "POST") {
+      const body = JSON.parse(event.body || "{}");
+      const dataUrl = String(body.dataUrl || "");
+      const m = dataUrl.match(/^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i);
+      if (!m) return json(422, { ok: false, error: "bad-image" });
+      const type = m[1].toLowerCase();
+      const allowed = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic", "image/heif"];
+      if (!allowed.includes(type)) return json(415, { ok: false, error: "type" });
+      const buf = Buffer.from(m[2], "base64");
+      if (buf.length > 8 * 1024 * 1024) return json(413, { ok: false, error: "too-big" });
+      const ext = type.includes("png") ? "png" : type.includes("webp") ? "webp" : type.includes("hei") ? "heic" : "jpg";
+      const key = `deposit-proof/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+      await blobs("hebra").set(key, buf, { metadata: { type } });
+      return json(200, { ok: true, key, url: `/api/${key}` });
     }
 
     if (path === "/coupon" && event.httpMethod === "POST") {
@@ -293,7 +374,12 @@ exports.handler = async (event) => {
     if (path === "/admin/products" && (event.httpMethod === "POST" || event.httpMethod === "PUT")) {
       const body = JSON.parse(event.body || "{}");
       const p = normalizeProduct(body.product || body);
-      if (!p.name || !p.price) return json(422, { ok: false, error: "name-and-price" });
+      if (!p.name) return json(422, { ok: false, error: "name-required" });
+      if (!p.options.length) {
+        const st = await getSettings();
+        const k = (st.kinds || []).find((x) => x.id === p.kind);
+        if (k && Array.isArray(k.options)) p.options = normalizeOptions(k.options);
+      }
       const list = await getProducts();
       const i = list.findIndex((x) => x.id === p.id);
       if (i >= 0) list[i] = p; else list.unshift(p);
@@ -351,9 +437,33 @@ exports.handler = async (event) => {
       const body = JSON.parse(event.body || "{}");
       const current = await getSettings();
       const next = { ...current, storeName: clean(body.storeName || current.storeName, 40), shippingLine: clean(body.shippingLine || current.shippingLine, 80), contact: clean(body.contact || current.contact, 30), whatsappNote: clean(body.whatsappNote || current.whatsappNote, 60) };
+      if (body.deposit && typeof body.deposit === "object") {
+        next.deposit = {
+          enabled: body.deposit.enabled !== false,
+          percent: Math.min(100, Math.max(1, Math.round(num(body.deposit.percent) || 50))),
+          number: clean(body.deposit.number, 30)
+        };
+      }
+      if (typeof body.telegramChat === "string") next.telegramChat = clean(body.telegramChat, 40);
+      if (body.offers && typeof body.offers === "object") {
+        next.offers = { text: clean(body.offers.text, 80), endAt: clean(body.offers.endAt, 30) };
+      }
+      if (typeof body.pixelId === "string") next.pixelId = clean(body.pixelId, 30);
+      if (body.bundles && typeof body.bundles === "object") {
+        const tiers = (Array.isArray(body.bundles.tiers) ? body.bundles.tiers : []).slice(0, 5)
+          .map((t) => ({ qty: Math.min(50, Math.max(2, Math.round(num(t.qty) || 2))), percent: Math.min(90, Math.max(0, Math.round(num(t.percent)))) }))
+          .sort((x, y) => x.qty - y.qty);
+        next.bundles = { enabled: body.bundles.enabled !== false, tiers };
+      }
+      if (Array.isArray(body.kinds)) {
+        next.kinds = body.kinds.slice(0, 40).map((k) => ({ id: slug(k.id || k.label), label: clean(k.label, 40), options: normalizeOptions(k.options) })).filter((k) => k.label);
+      }
+      if (Array.isArray(body.models)) {
+        next.models = body.models.slice(0, 120).map((m) => clean(m, 40)).filter(Boolean);
+      }
       if (body.shipping && typeof body.shipping === "object") {
         const ship = {};
-        for (const [k, v] of Object.entries(body.shipping).slice(0, 40)) ship[clean(k, 40)] = Math.max(0, Math.round(Number(v) || 0));
+        for (const [k, v] of Object.entries(body.shipping).slice(0, 40)) ship[clean(k, 40)] = Math.max(0, Math.round(num(v)));
         next.shipping = ship;
       }
       const s = blobs("hebra");
@@ -364,7 +474,18 @@ exports.handler = async (event) => {
       return json(200, { ok: true, orders: (await getOrders()).slice(0, 200) });
     }
     if (path === "/admin/orders" && event.httpMethod === "DELETE") {
-      const list = (await getOrders()).filter((x) => x.id !== q.id);
+      const all = await getOrders();
+      const gone = all.find((x) => x.id === q.id);
+      const token = process.env.TELEGRAM_BOT_TOKEN;
+      const settings = await getSettings();
+      const chat = String(settings.telegramChat || process.env.TELEGRAM_CHAT_ID || "").trim();
+      if (gone && token && chat) {
+        const ids = [gone.telegramMessageId, gone.deposit && gone.deposit.proofMessageId].filter(Boolean);
+        for (const mid of ids) {
+          await fetch(`https://api.telegram.org/bot${token}/deleteMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: chat, message_id: mid }) }).catch(() => {});
+        }
+      }
+      const list = all.filter((x) => x.id !== q.id);
       await setOrders(list);
       return json(200, { ok: true, count: list.length });
     }
@@ -373,9 +494,79 @@ exports.handler = async (event) => {
       const orders = await getOrders();
       const o = orders.find((x) => x.id === body.id);
       if (!o) return json(404, { ok: false });
-      o.status = ["new", "confirmed", "shipped", "delivered", "cancelled"].includes(body.status) ? body.status : o.status;
+      o.status = ["new", "confirmed", "shipped", "delivered", "cancelled", "deposit_pending", "deposit_paid"].includes(body.status) ? body.status : o.status;
+      if (o.deposit && body.depositPaid === true) { o.deposit.paid = true; o.deposit.paidAt = new Date().toISOString(); o.status = "deposit_paid"; }
+      if (o.deposit && body.depositPaid === false) { o.deposit.paid = false; o.deposit.paidAt = null; if (o.status === "deposit_paid") o.status = "deposit_pending"; }
       await setOrders(orders);
       return json(200, { ok: true, order: o });
+    }
+
+    /* ---------- صورة تحويل العربون ---------- */
+    if (path === "/deposit-proof" && event.httpMethod === "POST") {
+      const body = JSON.parse(event.body || "{}");
+      const orderNo = clean(body.orderNo, 30);
+      const m = String(body.image || "").match(/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\s]+)$/);
+      if (!m) return json(422, { ok: false, error: "image" });
+      const buf = Buffer.from(m[2], "base64");
+      if (buf.length > 4500000) return json(422, { ok: false, error: "too-big" });
+      const orders = await getOrders();
+      const o = orders.find((x) => String(x.orderNo).toUpperCase() === orderNo.toUpperCase());
+      if (!o || !o.deposit) return json(404, { ok: false, error: "order" });
+      const ext = m[1] === "jpg" ? "jpeg" : m[1];
+      const key = `deposit/${orderNo}-${Date.now().toString(36)}.${m[1]}`;
+      await blobs("hebra").set(key, buf, { metadata: { type: `image/${ext}` } });
+      o.deposit.proof = { key, url: `/api/${key}`, at: new Date().toISOString() };
+      await setOrders(orders);
+      const token = process.env.TELEGRAM_BOT_TOKEN;
+      const settings = await getSettings();
+      const chat = String(settings.telegramChat || process.env.TELEGRAM_CHAT_ID || "").trim();
+      if (token && chat) {
+        const caption = `🧾 صورة تحويل عربون — ${orderNo}\n${o.customer.name} · ${o.customer.phone}\nعربون: ${o.deposit.amount} ج.م`;
+        const pr = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: chat, photo: `https://hebr-eg.netlify.app${o.deposit.proof.url}`, caption, reply_markup: { inline_keyboard: [[{ text: "✅ تأكيد العربون", callback_data: `dep:${orderNo}:paid` }, { text: "❌ رفض", callback_data: `dep:${orderNo}:reject` }]] } }) }).catch(() => null);
+        const pj = pr ? await pr.json().catch(() => ({})) : {};
+        if (pj && pj.ok && pj.result) { o.deposit.proofMessageId = pj.result.message_id; await setOrders(orders); }
+      }
+      return json(200, { ok: true, proofUrl: o.deposit.proof.url });
+    }
+
+    /* ---------- تيليجرام: أزرار تأكيد/رفض العربون ---------- */
+    if (path === "/telegram" && event.httpMethod === "POST") {
+      const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+      if (secret && event.headers["x-telegram-bot-api-secret-token"] !== secret) return json(403, { ok: false });
+      const token = process.env.TELEGRAM_BOT_TOKEN;
+      let upd = {};
+      try { upd = JSON.parse(event.body || "{}"); } catch (e) { upd = {}; }
+      const cb = upd.callback_query;
+      if (!cb) return json(200, { ok: true });
+      const [tag, orderNo, action] = String(cb.data || "").split(":");
+      const orders = await getOrders();
+      const o = orders.find((x) => String(x.orderNo).toUpperCase() === String(orderNo || "").toUpperCase());
+      const answer = async (text) => { if (token) await fetch(`https://api.telegram.org/bot${token}/answerCallbackQuery`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ callback_query_id: cb.id, text, show_alert: false }) }).catch(() => {}); };
+      if (!o || !o.deposit || tag !== "dep") { await answer("الأوردر مش موجود"); return json(200, { ok: true }); }
+      if (action === "paid") { o.deposit.paid = true; o.deposit.paidAt = new Date().toISOString(); o.deposit.rejectedAt = null; o.status = "deposit_paid"; }
+      else if (action === "reject") { o.deposit.paid = false; o.deposit.rejectedAt = new Date().toISOString(); o.status = "cancelled"; }
+      await setOrders(orders);
+      await answer(action === "paid" ? "اتأكد العربون" : "اترفض");
+      if (token && cb.message) {
+        const state = action === "paid" ? `✅ العربون اتأكد (${o.deposit.amount} ج.م) — باقي ${o.deposit.remaining} ج.م كاش عند الاستلام` : `❌ العربون اترفض — الأوردر اتلغى`;
+        const waText = encodeURIComponent(action === "paid" ? `أهلاً ${o.customer.name}، وصلك عربون ${o.deposit.amount} ج.م لطلب ${o.orderNo} وبدأنا التنفيذ. الباقي ${o.deposit.remaining} ج.م كاش عند الاستلام.` : `أهلاً ${o.customer.name}، للأسف مش وصلنا تأكيد عربون طلب ${o.orderNo}. كلمنا على واتساب نحلها.`);
+        const wa = `https://wa.me/2${String(o.customer.phone).replace(/^0/, "20")}?text=${waText}`;
+        await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: cb.message.chat.id, text: `${o.orderNo} — ${o.customer.name}\n${state}`, reply_markup: { inline_keyboard: [[{ text: "💬 ابعت للعميل على واتساب", url: wa }]] } }) }).catch(() => {});
+      }
+      return json(200, { ok: true });
+    }
+
+    /* ---------- ضبط الويب هوك (مرة واحدة، من الأدمن) ---------- */
+    if (path === "/admin/telegram-setup" && event.httpMethod === "POST") {
+      if (!isAdmin(event)) return json(401, { ok: false });
+      const token = process.env.TELEGRAM_BOT_TOKEN;
+      if (!token) return json(400, { ok: false, error: "no-token" });
+      const secret = process.env.TELEGRAM_WEBHOOK_SECRET || "";
+      const body = { url: "https://hebr-eg.netlify.app/api/telegram", allowed_updates: ["callback_query", "message"] };
+      if (secret) body.secret_token = secret;
+      const r = await fetch(`https://api.telegram.org/bot${token}/setWebhook`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const out = await r.json().catch(() => ({}));
+      return json(200, { ok: Boolean(out && out.ok), detail: out.description || "", secretSet: Boolean(secret) });
     }
 
     return json(404, { ok: false, error: "not-found", path });

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="منتج">
+  <rect width="400" height="400" fill="#F1EADC"/>
+  <rect x="60" y="60" width="280" height="280" rx="18" fill="none" stroke="#D8CCB8" stroke-width="3" stroke-dasharray="12 10"/>
+  <circle cx="200" cy="175" r="42" fill="none" stroke="#C9BBA4" stroke-width="4"/>
+  <path d="M96 300l70-78 52 56 36-40 50 62z" fill="#DCCFBB"/>
+  <text x="200" y="352" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" fill="#A99A82">حبرة</text>
+</svg>

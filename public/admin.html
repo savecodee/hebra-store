@@ -35,17 +35,43 @@
   .toast{position:fixed;bottom:16px;inset-inline:16px;background:var(--ink);color:var(--cream);border-radius:14px;padding:12px 16px;font-size:14px;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:50}
   .toast.on{opacity:1;transform:none}
   .status-sel{font-size:12.5px;padding:7px 8px;border-radius:10px;border:1px solid var(--line);background:#fff}
-  .login{max-width:380px;margin:12vh auto;background:#FFFDF8;border:1px solid var(--line);border-radius:22px;padding:22px}
+  .login{max-width:380px;margin:12vh auto;background:#FFFDF8;border:1px solid var(--line);border-radius:16px;padding:24px}
+  .login-logo{height:44px;width:auto;margin-bottom:14px}
   .login h1{font-size:22px;margin-bottom:6px}
   .login p{font-size:13.5px;color:var(--ink-soft);margin-bottom:16px}
   .colors-row{display:flex;gap:8px;margin-bottom:8px}
   .colors-row input[type=color]{width:44px;padding:2px;height:40px}
   .hidden{display:none!important}
+
+.price-in{width:86px;padding:8px 10px;border:1.5px solid var(--line,#e6ddc9);border-radius:10px;font:inherit;font-weight:700;text-align:center;background:#fff}
+.prow{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.prow .unit{font-size:12px;opacity:.7}
+.warn{color:#B4471F}
+.good{color:#1F7A57}
+.bad{color:#C0392B}
+
+@media (max-width:560px){
+  #product-list .row2{flex-wrap:wrap;align-items:flex-start}
+  #product-list .row2 .grow{flex:1 1 calc(100% - 70px);min-width:0}
+  #product-list .row2 .btn-s{flex:1 1 0;min-width:78px}
+  .pname{white-space:normal;line-height:1.35}
+  .prow{width:100%;justify-content:flex-start}
+  .price-in{width:104px;font-size:16px}
+}
 </style>
+<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="admin-manifest.json">
+<meta name="theme-color" content="#F7F2E7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="لوحة حبرة">
+<link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon-180.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 </head>
 <body>
 <div class="adm">
   <div id="login" class="login hidden">
+    <img class="login-logo" src="img/logo.svg" alt="حبرة" width="230" height="118">
     <h1>لوحة التحكم</h1>
     <p>اكتب الباسورد اللي وصلك على تليجرام.</p>
     <div class="f"><label for="pw">الباسورد</label><input id="pw" type="password" autocomplete="current-password"></div>
@@ -59,8 +85,17 @@
       <button class="tab" data-tab="products" aria-selected="true" role="tab">المنتجات</button>
       <button class="tab" data-tab="orders" aria-selected="false" role="tab">الأوردرات</button>
       <button class="tab" data-tab="coupons" aria-selected="false" role="tab">كوبونات</button>
+      <button class="tab" data-tab="kinds" aria-selected="false" role="tab">الأنواع</button>
       <button class="tab" data-tab="settings" aria-selected="false" role="tab">الإعدادات</button>
     </div>
+
+    <nav class="tabbar" id="tabbar" aria-label="أقسام اللوحة">
+      <button class="tb" data-tab="orders" type="button"><span class="tb-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h5M9 7h3"/></svg></span>أوردرات<span class="tbadge" id="orders-badge" hidden>0</span></button>
+      <button class="tb" data-tab="products" type="button"><span class="tb-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 12 4l8.5 4.5v7L12 20l-8.5-4.5z"/><path d="M3.5 8.5 12 13l8.5-4.5M12 13v7"/></svg></span>منتجات</button>
+      <button class="tb" data-tab="kinds" type="button"><span class="tb-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="4.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="14.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="14.5" width="7" height="5" rx="1.5"/></svg></span>أقسام</button>
+      <button class="tb" data-tab="coupons" type="button"><span class="tb-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V6.5h16V9a2.5 2.5 0 0 0 0 5v2.5H4V14a2.5 2.5 0 0 0 0-5z"/><path d="M10 7.5v9"/></svg></span>عروض</button>
+      <button class="tb" data-tab="settings" type="button"><span class="tb-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></span>أرقام</button>
+    </nav>
 
     <section id="tab-products">
       <button class="btn btn-primary btn-block" id="new-product" type="button" style="margin-bottom:12px">+ منتج جديد</button>
@@ -69,6 +104,10 @@
     </section>
 
     <section id="tab-orders" class="hidden">
+      <div class="card2" id="orders-stats" style="margin-bottom:12px">
+        <b>أرقام اليوم</b>
+        <div class="stats" id="stats-grid"></div>
+      </div>
       <div id="orders-list"></div>
     </section>
 
@@ -89,18 +128,64 @@
       <div id="coupon-list"></div>
     </section>
 
+    <section id="tab-kinds" class="hidden">
+      <div class="card2">
+        <div class="f">
+          <label for="k-kinds">أنواع المنتجات وخياراتها</label>
+          <textarea id="k-kinds" rows="12" style="font-size:13px;line-height:2"></textarea>
+          <div class="hint">كل نوع في سطر. الشكل: <b>اسم النوع | اسم الخيار: قيمة1, قيمة2 | خيار تاني: ...</b><br>
+            لو عايز زيادة سعر على قيمة اكتب <b>+60</b> بعدها، مثال: <b>إطار: من غير إطار, بإطار +60</b><br>
+            عشان تستخدم قائمة موديلات الموبايل اكتب القيمة <b>@models</b>، مثال: <b>موديل الموبايل: @models</b></div>
+        </div>
+        <button class="btn btn-primary btn-block" id="save-kinds" type="button">حفظ الأنواع</button>
+      </div>
+      <div class="card2">
+        <div class="f">
+          <label for="k-models">موديلات الموبايل (سطر لكل موديل)</label>
+          <textarea id="k-models" rows="8" style="font-size:13px;line-height:1.9"></textarea>
+          <div class="hint">القائمة دي بتظهر للعميل في أي نوع فيه خيار <b>@models</b>.</div>
+        </div>
+        <button class="btn btn-primary btn-block" id="save-models" type="button">حفظ الموديلات</button>
+      </div>
+    </section>
     <section id="tab-settings" class="hidden">
       <div class="card2">
         <div class="f"><label for="s-name">اسم المتجر</label><input id="s-name"></div>
         <div class="f"><label for="s-ship">سطر الشحن اللي يظهر في الموقع</label><input id="s-ship"></div>
         <div class="f"><label for="s-contact">رقم واتساب (بصيغة دولية)</label><input id="s-contact" inputmode="numeric"></div>
         <div class="f"><label for="s-note">سطر الواتساب</label><input id="s-note"></div>
+        <div class="f"><label for="s-chat">شات تيليجرام للأوردرات (chat id)</label><input id="s-chat" dir="ltr" placeholder="8857291157"></div>
+        <div class="f" style="border-top:1px solid #eee;padding-top:14px;margin-top:6px">
+          <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="s-dep-on" style="width:auto"> فعّل العربون في التشيك أوت</label>
+        </div>
+        <div class="f"><label for="s-dep-pct">نسبة العربون % (الافتراضي ٥٠)</label><input id="s-dep-pct" inputmode="numeric" value="50"></div>
+        <div class="f" style="border-top:1px solid #eee;padding-top:14px;margin-top:6px">
+          <label for="s-offer-text">شريط عرض (سيبه فاضي لو مفيش عرض)</label>
+          <input id="s-offer-text" placeholder="مثال: خصم ١٠٪ على البوسترات لحد آخر الشهر">
+          <label for="s-offer-end" style="margin-top:8px;display:block">العرض بينتهي في (تاريخ ووقت — مش بيتصفّر)</label>
+          <input id="s-offer-end" type="datetime-local">
+          <div class="hint">لو الوقت عدّى، الشريط بيختفي لوحده. مش بيبدأ من الأول أبدًا.</div>
+        </div>
+        <div class="f"><label for="s-pixel">بيكسل فيسبوك (ID — اختياري)</label><input id="s-pixel" dir="ltr" placeholder="1234567890"></div>
+        <div class="f" style="border-top:1px solid #eee;padding-top:14px;margin-top:6px">
+          <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="s-bun-on" style="width:auto"> فعّل خصم الكمية (باكدج)</label>
+          <div class="two" style="margin-top:8px">
+            <div class="f"><label for="s-bun-2">٢ قطعة — نسبة الخصم %</label><input id="s-bun-2" inputmode="numeric" value="10"></div>
+            <div class="f"><label for="s-bun-3">٣ قطع — نسبة الخصم %</label><input id="s-bun-3" inputmode="numeric" value="15"></div>
+          </div>
+          <div class="hint">الخصم بيتحسب على سعر المنتج قبل العربون، والعربون بيتحسب على الإجمالي بعد الخصم.</div>
+        </div>
+        <div class="f"><label for="s-dep-num">رقم تحصيل العربون (إنستاباي أو محفظة)</label><input id="s-dep-num" inputmode="numeric" dir="ltr" placeholder="01xxxxxxxxx">
+          <div class="hint">ده الرقم اللي بيظهر للعميل في خطوة العربون. غيّره من هنا في أي وقت.</div>
+        </div>
         <div class="f">
           <label for="s-shipping">شحن إضافي لكل محافظة (سطر لكل محافظة: الاسم: المبلغ — 0 يعني مجاني)</label>
           <textarea id="s-shipping" rows="10" style="font-size:13px;line-height:1.7"></textarea>
           <div class="hint">ده بيتضاف على السعر وقت الشيك أوت، وبيظهر للعميل في الملخص.</div>
         </div>
         <button class="btn btn-primary btn-block" id="save-settings" type="button">حفظ الإعدادات</button>
+        <button class="btn btn-ghost btn-block" id="tg-setup" type="button" style="margin-top:8px">شغّل إشعارات تيليجرام (مرة واحدة)</button>
+        <p class="hint" id="tg-msg"></p>
       </div>
       <button class="btn btn-ghost btn-block" id="logout" type="button">خروج</button>
     </section>
@@ -109,6 +194,11 @@
 <div class="toast" id="toast"></div>
 
 <script>
+const startTab = new URLSearchParams(location.search).get("tab");
+if (startTab) setTimeout(() => { const t = document.querySelector(`.tab[data-tab="${startTab}"]`); if (t) t.click(); }, 300);
+const ard = (v) => String(v).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d]);
+const toLatin = (v) => String(v == null ? "" : v).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+const numOf = (v) => { const n = Number(toLatin(v).replace(/[^0-9.\-]/g, "")); return Number.isFinite(n) ? n : 0; };
 const api = (p, o) => fetch("/api" + p, Object.assign({ credentials: "same-origin", headers: { "content-type": "application/json" } }, o || {}));
 let PRODUCTS = [], SETTINGS = {};
 
@@ -143,9 +233,31 @@ async function loadAll() {
   document.getElementById("s-ship").value = SETTINGS.shippingLine || "";
   document.getElementById("s-contact").value = SETTINGS.contact || "";
   document.getElementById("s-note").value = SETTINGS.whatsappNote || "";
+  const DEP = SETTINGS.deposit || {};
+  document.getElementById("s-chat").value = SETTINGS.telegramChat || "";
+  document.getElementById("s-dep-on").checked = DEP.enabled !== false;
+  document.getElementById("s-dep-pct").value = ard(DEP.percent || 50);
+  document.getElementById("s-dep-num").value = DEP.number || "";
+  const OF = SETTINGS.offers || {};
+  document.getElementById("s-offer-text").value = OF.text || "";
+  if (OF.endAt) {
+    const d = new Date(OF.endAt);
+    const pad = (n) => String(n).padStart(2, "0");
+    document.getElementById("s-offer-end").value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  document.getElementById("s-pixel").value = SETTINGS.pixelId || "";
+  const BUN = SETTINGS.bundles || { enabled: true, tiers: [{ qty: 2, percent: 10 }, { qty: 3, percent: 15 }] };
+  document.getElementById("s-bun-on").checked = BUN.enabled !== false;
+  const tier = (q) => (BUN.tiers || []).find((t) => Number(t.qty) === q) || {};
+  document.getElementById("s-bun-2").value = ard(tier(2).percent != null ? tier(2).percent : 10);
+  document.getElementById("s-bun-3").value = ard(tier(3).percent != null ? tier(3).percent : 15);
   const govs = ["القاهرة","الجيزة","الإسكندرية","القليوبية","الشرقية","الدقهلية","البحيرة","المنوفية","الغربية","كفر الشيخ","دمياط","بورسعيد","الإسماعيلية","السويس","شمال سيناء","جنوب سيناء","بني سويف","الفيوم","المنيا","أسيوط","سوهاج","قنا","الأقصر","أسوان","البحر الأحمر","الوادي الجديد","مطروح"];
   const ship = SETTINGS.shipping || {};
-  document.getElementById("s-shipping").value = govs.map((g) => `${g}: ${ship[g] || 0}`).join("\n");
+  document.getElementById("s-shipping").value = govs.map((g) => `${g}: ${ard(ship[g] || 0)}`).join("\n");
+  document.getElementById("k-kinds").value = (SETTINGS.kinds || []).map((k) =>
+    [k.label, ...(k.options || []).map((o) => `${o.label}: ` + o.values.map((v) => v.label + (Number(v.extra) ? " +" + v.extra : "")).join(", "))].join(" | ")
+  ).join("\n");
+  document.getElementById("k-models").value = (SETTINGS.models || []).join("\n");
 }
 
 function renderProducts() {
@@ -157,8 +269,13 @@ function renderProducts() {
         <img class="thumb" src="${esc(p.image)}" alt="">
         <div class="grow">
           <div class="pname">${esc(p.name)}</div>
-          <div class="pmeta">${p.price} ج.م ${p.cost ? "· تكلفة " + p.cost : ""} ${p.active === false ? "· مخفي" : ""}</div>
+          <div class="pmeta">${p.cost ? `تكلفة ${p.cost} · مكسب <b class="${p.price - p.cost > 0 ? "good" : "bad"}">${p.price - p.cost}</b> · ` : ""}${p.active === false ? "مخفي" : "ظاهر"}${p.note ? ` · <b class="warn">${esc(p.note)}</b>` : ""}</div>
+          <div class="prow">
+            <input class="price-in" type="number" inputmode="numeric" step="10" min="0" value="${p.price}" data-price="${esc(p.id)}" aria-label="سعر ${esc(p.name)}">
+            <span class="unit">ج.م</span>
+          </div>
         </div>
+        <button class="btn-s" data-toggle="${esc(p.id)}">${p.active === false ? "إظهار" : "إخفاء"}</button>
         <button class="btn-s" data-edit="${esc(p.id)}">تعديل</button>
         <button class="btn-s danger" data-del="${esc(p.id)}">مسح</button>
       </div>
@@ -169,6 +286,8 @@ const TYPE_CATALOG = {"كابات": ["cap", ["Classic Cap", "Trucker Cap", "Buck
 
 function typeOptions(p) {
   const current = p ? `${p.kind || "other"}|${p.productType || ""}` : "";
+  const custom = (SETTINGS.kinds || []).map((k) => `<option value="${k.id}|" ${current === k.id + "|" ? "selected" : ""}>${esc(k.label)}</option>`).join("");
+  const extra = custom ? `<optgroup label="أنواعك">${custom}</optgroup>` : "";
   let html = `<option value="other|" ${!current ? "selected" : ""}>— اختار النوع —</option>`;
   for (const [group, [kind, items]] of Object.entries(TYPE_CATALOG)) {
     html += `<optgroup label="${group}">`;
@@ -178,7 +297,7 @@ function typeOptions(p) {
     }
     html += `</optgroup>`;
   }
-  return html;
+  return extra + html;
 }
 
 function colorRows(colors) {
@@ -214,7 +333,7 @@ function openEditor(p) {
       <button class="btn-s" type="button" id="add-color">+ لون</button></div>
     <div class="f"><label>الصورة</label>
       <div class="imgpick">
-        <img id="e-img-prev" src="${esc(p && p.image ? p.image : "")}" alt="">
+        <img id="e-img-prev" src="${esc(p && p.image ? p.image : "/img/placeholder.svg")}" alt="">
         <input id="e-img" type="file" accept="image/*" capture="environment">
       </div>
       <div class="hint">من الموبايل: بيختار الكاميرا أو الاستوديو، والصورة بتتصغّر لوحدها قبل الرفع.</div>
@@ -222,7 +341,7 @@ function openEditor(p) {
     <button class="btn btn-primary btn-block" id="save-product" type="button">حفظ المنتج</button>`;
 
   let imageUrl = p ? p.image : "";
-  document.getElementById("e-img-prev").src = imageUrl || "";
+  document.getElementById("e-img-prev").src = imageUrl || "/img/placeholder.svg";
   document.getElementById("close-editor").onclick = () => el.classList.add("hidden");
   document.getElementById("add-color").onclick = () => { document.getElementById("e-colors").insertAdjacentHTML("beforeend", colorRows([{ name: "", hex: "#15150F" }])); };
   document.getElementById("e-img").onchange = async (ev) => {
@@ -255,10 +374,11 @@ function openEditor(p) {
         active: document.getElementById("e-active").value === "1"
       }
     };
+    if (!imageUrl) { toast("لازم تحط صورة للمنتج الأول"); document.getElementById("e-img").focus(); return; }
     const r = await api("/admin/products", { method: p ? "PUT" : "POST", body: JSON.stringify(body) });
     const j = await r.json();
     if (j.ok) { toast("اتحفظ"); el.classList.add("hidden"); await loadAll(); }
-    else { toast(j.error === "name-and-price" ? "الاسم والسعر مطلوبين" : "حصلت مشكلة، جرّب تاني"); }
+    else { toast(j.error === "name-required" ? "الاسم مطلوب" : "حصلت مشكلة، جرّب تاني"); }
   };
 }
 
@@ -283,30 +403,71 @@ async function loadOrders() {
   const j = await r.json();
   const list = j.orders || [];
   const box = document.getElementById("orders-list");
-  if (!list.length) { box.innerHTML = '<div class="card2">مفيش أوردرات لسه.</div>'; return; }
-  const labels = { new: "جديد", confirmed: "متأكد", shipped: "اتشحن", delivered: "وصل", cancelled: "ملغي" };
-  box.innerHTML = list.map((o) => `
+  const stats = document.getElementById("stats-grid");
+  if (stats) {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const live = list.filter((o) => o.status !== "cancelled");
+    const todays = live.filter((o) => new Date(o.createdAt) >= today);
+    const sum = (arr, f) => arr.reduce((a, o) => a + Number(f(o) || 0), 0);
+    const pending = list.filter((o) => o.status === "deposit_pending").length;
+    const paidDep = sum(list.filter((o) => o.deposit && o.deposit.paid), (o) => o.deposit.amount);
+    const cells = [
+      ["أوردرات النهاردة", ard(todays.length)],
+      ["مبيعات النهاردة", ard(sum(todays, (o) => o.total)) + " ج.م"],
+      ["كل المبيعات", ard(sum(live, (o) => o.total)) + " ج.م"],
+      ["عربون مستني تأكيد", ard(pending)],
+      ["عربون متحصل", ard(paidDep) + " ج.م"]
+    ];
+    stats.innerHTML = cells.map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
+  }
+  if (!list.length) { box.innerHTML = '<div class="card2">مفيش أوردرات لسه.</div>'; }
+  const badge = document.getElementById("orders-badge");
+  if (badge) { const n = list.filter((o) => o.status === "new" || o.status === "deposit_pending").length; badge.textContent = ard(n); badge.hidden = n === 0; }
+  const labels = { deposit_pending: "عربون مستني تأكيد", deposit_paid: "عربون مدفوع", new: "جديد", confirmed: "متأكد", shipped: "اتشحن", delivered: "وصل", cancelled: "ملغي" };
+  if (list.length) box.innerHTML = list.map((o) => `
     <div class="card2">
       <div class="row2" style="justify-content:space-between">
         <b>${esc(o.orderNo)}</b>${(o.items || []).some((i) => i.customerImage) ? '<span class="status-pill" style="background:rgba(255,90,31,.14);color:#B33A0B">تصميم عميل</span>' : ""}
         <span class="pmeta">${new Date(o.createdAt).toLocaleString("ar-EG")}</span>
       </div>
       <div class="pmeta" style="margin:6px 0">${esc(o.customer.name)} · ${esc(o.customer.phone)} · ${esc(o.customer.gov)}<br>${esc(o.customer.address)}</div>
-      <div style="font-size:13px;margin-bottom:8px">${o.items.map((i) => `• ${esc(i.name)}${i.size ? " (" + esc(i.size) + ")" : ""} × ${i.qty} = ${i.line} ج.م`).join("<br>")}</div>
+      ${o.bundleDiscount > 0 ? `<div class="pmeta" style="color:#1F6B37">خصم كمية: -${ard(o.bundleDiscount)} ج.م</div>` : ""}
+      <div style="font-size:13px;margin-bottom:8px">${o.items.map((i) => `• ${esc(i.name)}${i.size ? " (" + esc(i.size) + ")" : ""} × ${ard(i.qty)} = ${ard(i.line)} ج.م`).join("<br>")}</div>
       ${(o.items || []).filter((i) => i.customerImage).map((i) => `
         <div class="row2" style="margin:6px 0 10px">
           <img class="thumb" src="${esc(i.customerImage.url)}" alt="صورة العميل">
           <div class="grow"><div class="pmeta">صورة العميل${i.customerImage.originalName ? " · " + esc(i.customerImage.originalName) : ""}</div>
           <a class="btn-s" style="display:inline-block;margin-top:6px" href="${esc(i.customerImage.url)}?download=1" download>تنزيل الأصل</a></div>
         </div>`).join("")}
+      ${o.deposit ? `<div class="card2" style="margin:6px 0;background:#FFF8EE;border:1px solid #F0C48A">
+        <div class="row2" style="justify-content:space-between"><b>عربون ${ard(o.deposit.percent)}٪: ${ard(o.deposit.amount)} ج.م</b><span class="status-pill" style="background:${o.deposit.paid ? "rgba(40,140,70,.16);color:#1F6B37" : "rgba(255,90,31,.14);color:#B33A0B"}">${o.deposit.paid ? "مدفوع ✓" : "مستني تأكيد"}</span></div>
+        <div class="pmeta">الباقي عند الاستلام: ${ard(o.deposit.remaining)} ج.م · التحصيل: إنستاباي/محفظة ${esc(o.deposit.number || "")}</div>
+        ${o.deposit.proof ? `<div class="row2" style="margin-top:8px"><img class="thumb" src="${esc(o.deposit.proof.url)}" alt="صورة التحويل"><div class="grow"><div class="pmeta">صورة التحويل</div><a class="btn-s" style="display:inline-block;margin-top:6px" href="${esc(o.deposit.proof.url)}?download=1" download>تنزيل</a></div></div>` : '<div class="pmeta" style="margin-top:6px">مفيش صورة تحويل مرفوعة.</div>'}
+        <div class="row2" style="margin-top:8px">
+          ${o.deposit.paid ? `<button class="btn-s" data-depoff="${esc(o.id)}">رجّع: مش مدفوع</button>` : `<button class="btn-s" data-depon="${esc(o.id)}">تأكيد استلام العربون</button>`}
+          <a class="btn-s" target="_blank" rel="noopener" href="https://wa.me/2${String(o.customer.phone || "").replace(/^0/, "20")}?text=${encodeURIComponent("أهلاً " + o.customer.name + "، طلبك " + o.orderNo)}">واتساب العميل</a>
+        </div>
+      </div>` : ""}
       <div class="row2" style="justify-content:space-between">
-        <b>${o.total} ج.م</b>
+        <b>${ard(o.total)} ج.م</b>
         <button class="btn-s danger" data-odel="${esc(o.id)}">مسح</button>
         <select class="status-sel" data-order="${esc(o.id)}">
           ${Object.entries(labels).map(([v, t]) => `<option value="${v}" ${o.status === v ? "selected" : ""}>${t}</option>`).join("")}
         </select>
       </div>
     </div>`).join("");
+  box.querySelectorAll("[data-depon]").forEach((btn) => {
+    btn.onclick = async () => {
+      await api("/admin/orders", { method: "PATCH", body: JSON.stringify({ id: btn.dataset.depon, depositPaid: true }) });
+      toast("اتأكد العربون"); loadOrders();
+    };
+  });
+  box.querySelectorAll("[data-depoff]").forEach((btn) => {
+    btn.onclick = async () => {
+      await api("/admin/orders", { method: "PATCH", body: JSON.stringify({ id: btn.dataset.depoff, depositPaid: false }) });
+      toast("رجع مستني تأكيد"); loadOrders();
+    };
+  });
   box.querySelectorAll("[data-odel]").forEach((btn) => {
     btn.onclick = async () => {
       if (!confirm("تمسح الأوردر؟")) return;
@@ -364,7 +525,31 @@ document.getElementById("c-save").onclick = async () => {
 document.getElementById("login-btn").onclick = login;
 document.getElementById("pw").addEventListener("keydown", (e) => { if (e.key === "Enter") login(); });
 document.getElementById("new-product").onclick = () => openEditor(null);
+async function patchProduct(id, patch) {
+  const p = PRODUCTS.find((x) => x.id === id);
+  if (!p) return false;
+  const r = await api("/admin/products", { method: "POST", body: JSON.stringify({ product: { ...p, ...patch } }) });
+  const j = await r.json();
+  if (j.ok) { Object.assign(p, patch); toast("اتحفظ"); }
+  else toast("ماحصلش حفظ، جرّب تاني");
+  return !!j.ok;
+}
+document.getElementById("product-list").addEventListener("change", async (e) => {
+  const inp = e.target.closest("[data-price]");
+  if (!inp) return;
+  const v = Math.max(0, Math.round(Number(inp.value) || 0));
+  inp.value = v;
+  await patchProduct(inp.dataset.price, { price: v });
+  renderProducts();
+});
 document.getElementById("product-list").onclick = async (e) => {
+  const tg = e.target.closest("[data-toggle]");
+  if (tg) {
+    const p = PRODUCTS.find((x) => x.id === tg.dataset.toggle);
+    if (p && p.active === false && !Number(p.price)) { toast("حدد السعر الأول قبل ما تظهره"); return; }
+    if (p) { await patchProduct(p.id, { active: p.active === false }); renderProducts(); }
+    return;
+  }
   const ed = e.target.closest("[data-edit]"), del = e.target.closest("[data-del]");
   if (ed) openEditor(PRODUCTS.find((p) => p.id === ed.dataset.edit));
   if (del && confirm("تمسح المنتج ده؟")) {
@@ -375,29 +560,132 @@ document.getElementById("product-list").onclick = async (e) => {
 document.querySelectorAll(".tab").forEach((t) => {
   t.onclick = () => {
     document.querySelectorAll(".tab").forEach((x) => x.setAttribute("aria-selected", String(x === t)));
-    ["products", "orders", "coupons", "settings"].forEach((n) => document.getElementById("tab-" + n).classList.toggle("hidden", n !== t.dataset.tab));
+    ["products", "orders", "coupons", "settings", "kinds"].forEach((n) => document.getElementById("tab-" + n).classList.toggle("hidden", n !== t.dataset.tab));
+  document.querySelectorAll(".tb").forEach((b) => b.setAttribute("aria-current", String(b.dataset.tab === t.dataset.tab)));
     if (t.dataset.tab === "orders") loadOrders();
     if (t.dataset.tab === "coupons") loadCoupons();
   };
 });
+const slugify = (v) => String(v).trim().toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g, "-").replace(/^-|-$/g, "") || "x";
+
+function parseKinds(text, models) {
+  return String(text || "").split("\n").map((line) => line.trim()).filter(Boolean).map((line) => {
+    const parts = line.split("|").map((x) => x.trim()).filter(Boolean);
+    const label = parts.shift() || "نوع";
+    const options = parts.map((part) => {
+      const ci = part.indexOf(":");
+      const olabel = (ci > 0 ? part.slice(0, ci) : part).trim();
+      const raw = ci > 0 ? part.slice(ci + 1) : "";
+      const values = raw.split(",").map((v) => v.trim()).filter(Boolean).flatMap((v) => {
+        if (v === "@models") return models.length ? models.map((m) => ({ id: slugify(m), label: m, extra: 0 })) : [];
+        const m = v.match(/^(.*?)\s*\+(\d+)\s*$/);
+        const vl = (m ? m[1] : v).trim();
+        return vl ? [{ id: slugify(vl), label: vl, extra: m ? Number(m[2]) : 0 }] : [];
+      });
+      return { id: slugify(olabel), label: olabel, values };
+    }).filter((o) => o.label && o.values.length);
+    return { id: slugify(label), label, options };
+  }).filter((k) => k.label);
+}
+
+document.getElementById("save-kinds").onclick = async () => {
+  const models = document.getElementById("k-models").value.split("\n").map((x) => x.trim()).filter(Boolean);
+  const kinds = parseKinds(document.getElementById("k-kinds").value, models);
+  const r = await api("/admin/settings", { method: "PUT", body: JSON.stringify({ kinds }) });
+  const j = await r.json();
+  if (j.ok) { SETTINGS = j.settings || SETTINGS; toast("اتحفظت " + kinds.length + " أنواع"); renderProducts(); }
+  else toast("مش اتحفظ");
+};
+
+document.getElementById("save-models").onclick = async () => {
+  const models = document.getElementById("k-models").value.split("\n").map((x) => x.trim()).filter(Boolean);
+  const r = await api("/admin/settings", { method: "PUT", body: JSON.stringify({ models }) });
+  const j = await r.json();
+  if (j.ok) { SETTINGS = j.settings || SETTINGS; toast("اتحفظت " + models.length + " موديل"); }
+  else toast("مش اتحفظ");
+};
+
+document.querySelectorAll(".tb").forEach((b) => {
+  b.onclick = () => { const t = document.querySelector(`.tab[data-tab="${b.dataset.tab}"]`); if (t) t.click(); };
+});
+const tgBtn = document.getElementById("tg-setup");
+if (tgBtn) tgBtn.onclick = async () => {
+  const msg = document.getElementById("tg-msg");
+  tgBtn.disabled = true; msg.textContent = "بنظبط…";
+  try {
+    const r = await api("/admin/telegram-setup", { method: "POST" });
+    const j = await r.json();
+    msg.textContent = j.ok ? "اتظبط ✓ أي أوردر جديد هيوصل على تيليجرام بالزرارين." : "مش اتظبط: " + (j.detail || j.error || "حاول تاني");
+  } catch (e) { msg.textContent = "مش اتظبط. حاول تاني."; }
+  tgBtn.disabled = false;
+};
 document.getElementById("save-settings").onclick = async () => {
   const r = await api("/admin/settings", { method: "PUT", body: JSON.stringify({
     storeName: document.getElementById("s-name").value,
     shippingLine: document.getElementById("s-ship").value,
     contact: document.getElementById("s-contact").value,
     whatsappNote: document.getElementById("s-note").value,
+    telegramChat: document.getElementById("s-chat").value,
+    offers: {
+      text: document.getElementById("s-offer-text").value,
+      endAt: document.getElementById("s-offer-end").value ? new Date(document.getElementById("s-offer-end").value).toISOString() : ""
+    },
+    pixelId: document.getElementById("s-pixel").value,
+    bundles: {
+      enabled: document.getElementById("s-bun-on").checked,
+      tiers: [
+        { qty: 2, percent: document.getElementById("s-bun-2").value },
+        { qty: 3, percent: document.getElementById("s-bun-3").value }
+      ]
+    },
+    deposit: {
+      enabled: document.getElementById("s-dep-on").checked,
+      percent: document.getElementById("s-dep-pct").value,
+      number: document.getElementById("s-dep-num").value
+    },
     shipping: Object.fromEntries(document.getElementById("s-shipping").value.split("\n").map((line) => {
       const i = line.lastIndexOf(":");
       if (i < 0) return null;
       const name = line.slice(0, i).trim();
-      const val = Number(line.slice(i + 1).replace(/[^\d]/g, "")) || 0;
+      const val = numOf(line.slice(i + 1));
       return name ? [name, val] : null;
     }).filter(Boolean))
   }) });
   if ((await r.json()).ok) toast("اتحفظت الإعدادات");
 };
-document.getElementById("logout").onclick = async () => { await api("/admin/logout", { method: "POST" }); location.reload(); };
+document.getElementById("logout").onclick = async () => {
+  try { await api("/admin/logout", { method: "POST" }); } catch (e) { /* الخروج المحلي أهم */ }
+  try {
+    if (window.caches) {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((k) => k.indexOf("data-") === 0 || k.indexOf("admin") !== -1).map((k) => caches.delete(k)));
+    }
+    sessionStorage.clear();
+  } catch (e) { /* مش حرج */ }
+  location.reload();
+};
 checkSession();
 </script>
+<style>
+.tabbar{display:none}
+@media(max-width:900px){
+  .tabs{display:none}
+  body{padding-bottom:84px}
+  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:90;background:#FFFDF8;border-top:1px solid #E7DFCF;box-shadow:0 -8px 24px -18px rgba(21,21,15,.5);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .tb{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;font:inherit;font-size:11px;font-weight:700;color:#6B6B5E;padding:7px 2px;border-radius:12px;position:relative;cursor:pointer;transition:background .15s,color .15s,transform .15s}
+  .tb .tb-ic{line-height:1;display:flex;align-items:center;justify-content:center;height:20px}
+  .tb[aria-current="true"]{color:#B33A0B;background:rgba(232,85,43,.1)}
+  .tb:active{transform:scale(.96)}
+  .tbadge{position:absolute;top:2px;left:50%;margin-left:6px;background:#E8552B;color:#FFFDF8;font-size:10px;font-weight:700;min-width:17px;height:17px;border-radius:999px;display:grid;place-items:center;padding:0 4px}
+}
+.navmenu-list a.has-ic{display:flex;align-items:center;gap:8px}
+.navmenu-list a.has-ic svg{opacity:.75;flex:0 0 auto}
+</style>
+<style>
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.stat{background:#F7F2E7;border:1px solid #E7DFCF;border-radius:12px;padding:10px 12px}
+.stat span{display:block;font-size:11.5px;color:#6B6B5E;margin-bottom:3px}
+.stat b{font-size:16px}
+</style>
 </body>
 </html>

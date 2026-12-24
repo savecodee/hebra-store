@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#F7F2E7">
 <title>من نحن — حبرة</title>
 <meta name="description" content="حبرة مطبعة أونلاين في مصر: تيشيرتات، مجات، كابات، جرابات وأكتر — بنطبع الطلب بعد ما يتأكد، والدفع عند الاستلام.">
@@ -18,7 +18,27 @@
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/styles.css">
 <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="حبرة">
+<meta name="theme-color" content="#F7F2E7">
+<link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon-180.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-780x1688.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 2)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-786x1704.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 2)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-860x1864.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 2)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-750x1624.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 2)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-856x1852.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 2)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3)">
 </head>
 <body data-page="about">
 
@@ -26,8 +46,19 @@
   <div class="wrap">
     <a class="brand" href="index.html" aria-label="حبرة"><img class="brand-logo" src="img/logo.svg" alt="حبرة" width="230" height="118"></a>
     <nav>
-      <a class="navlink" href="index.html#products">المنتجات</a>
-      <a class="navlink" data-hide-sm href="track.html">تتبع الطلب</a>
+      <details class="navmenu">
+        <summary>الأقسام</summary>
+        <div class="navmenu-list">
+          <a href="index.html#categories">كل الأقسام</a>
+          <a href="products.html?kind=poster-film">بوسترات — أفلام وكوميكس</a>
+          <a href="products.html?kind=poster-typo">بوسترات — تايبوغرافي</a>
+          <a href="products.html?kind=poster-geo">بوسترات — هندسي</a>
+          <a href="products.html?kind=cap">كابات</a>
+          <a href="products.html?kind=sticker-case">ستيكرز وكفرات موبايل</a>
+        </div>
+      </details>
+      <a class="navlink" href="products.html">المنتجات</a>
+      <a class="navlink" href="custom.html">تصميمات جاهزة</a>
       <a class="cart-btn" href="cart.html" aria-label="السلة">السلة <span class="cart-count" data-cart-count data-empty="true">0</span></a>
     </nav>
   </div>
@@ -62,6 +93,15 @@
       <a href="contact.html">تواصل معنا</a>
       <a href="track.html">تتبع الطلب</a>
     </nav>
+    <div class="footcats">
+      <span>الأقسام:</span>
+      <a href="index.html?kind=poster-film">بوسترات — أفلام وكوميكس</a>
+      <a href="index.html?kind=poster-typo">بوسترات — تايبوغرافي</a>
+      <a href="index.html?kind=poster-geo">بوسترات — هندسي</a>
+      <a href="index.html?kind=cap">كابات</a>
+      <a href="index.html?kind=sticker-case">ستيكرز وكفرات موبايل</a>
+    </div>
+    
   </div>
 </footer>
 <a class="wa-float" href="https://wa.me/201064177487" rel="noopener" aria-label="كلمنا على واتساب" data-wa>
@@ -70,5 +110,12 @@
 
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
+  <div class="install-bar" id="install-bar" hidden>
+    <div class="wrap">
+      <span class="ib-text" data-ios="من زرار المشاركة في سفاري اختار «إضافة إلى الشاشة الرئيسية» وتبقى حبرة على موبايلك.">ثبّت حبرة على موبايلك وافتحها في أي وقت.</span>
+      <button class="btn" id="install-go" type="button">ثبّت المتجر</button>
+      <button class="ib-close" id="install-close" type="button" aria-label="قفل">×</button>
+    </div>
+  </div>
 </body>
 </html>

@@ -2,24 +2,44 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#F7F2E7">
 <title>حبرة — اطبع اللي على مزاجك</title>
-<meta name="description" content="حبرة مطبعة أونلاين: تيشيرتات، مجات، كابات، جرابات، وأي حاجة ممكن تتطبع. اطبع تصميمك، الدفع عند الاستلام، والسعر شامل الشحن لكل محافظات مصر.">
+<meta name="description" content="حبرة: بوسترات، كابات، كفرات موبايل، وستيكرز مطبوعة على الطلب. الدفع عند الاستلام والشحن مشمول في السعر.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/styles.css">
 <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="حبرة — اطبع اللي على مزاجك">
-<meta property="og:description" content="تيشيرتات، مجات، كابات، جرابات، وأي حاجة ممكن تتطبع. الدفع عند الاستلام والسعر شامل الشحن.">
+<meta property="og:description" content="بوسترات، كابات، كفرات موبايل، وستيكرز مطبوعة على الطلب. الدفع عند الاستلام.">
 <meta property="og:image" content="https://hebr-eg.netlify.app/img/og-1200x630.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="حبرة">
+<meta name="theme-color" content="#F7F2E7">
+<link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon-180.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-780x1688.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 2)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-786x1704.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 2)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-860x1864.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 2)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-750x1624.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 2)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-856x1852.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 2)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2)">
+<link rel="apple-touch-startup-image" href="/img/splash/splash-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3)">
 </head>
 <body data-page="home">
 
@@ -27,53 +47,79 @@
   <div class="wrap">
     <a class="brand" href="index.html" aria-label="حبرة"><img class="brand-logo" src="img/logo.svg" alt="حبرة" width="230" height="118"></a>
     <nav>
-      <a class="navlink" href="index.html#products">المنتجات</a>
-      <a class="navlink" data-hide-sm href="track.html">تتبع الطلب</a>
-      <a class="navlink" data-hide-sm href="index.html#how">إزاي بنشتغل</a>
-      <a class="navlink navlink-accent" href="custom.html">حط تصميمك</a>
+      <details class="navmenu">
+        <summary>الأقسام</summary>
+        <div class="navmenu-list">
+          <a href="index.html#categories">كل الأقسام</a>
+          <a href="products.html?kind=poster-film">بوسترات — أفلام وكوميكس</a>
+          <a href="products.html?kind=poster-typo">بوسترات — تايبوغرافي</a>
+          <a href="products.html?kind=poster-geo">بوسترات — هندسي</a>
+          <a href="products.html?kind=cap">كابات</a>
+          <a href="products.html?kind=sticker-case">ستيكرز وكفرات موبايل</a>
+        </div>
+      </details>
+      <a class="navlink" href="products.html">المنتجات</a>
+      <a class="navlink" href="custom.html">تصميمات جاهزة</a>
       <a class="cart-btn" href="cart.html" aria-label="السلة">السلة <span class="cart-count" data-cart-count data-empty="true">0</span></a>
     </nav>
   </div>
 </header>
 
+  <div class="install-bar" id="install-bar" hidden>
+    <div class="wrap">
+      <span class="ib-text" data-ios="من زرار المشاركة في سفاري اختار «إضافة إلى الشاشة الرئيسية» وتبقى حبرة على موبايلك.">ثبّت حبرة على موبايلك وافتحها في أي وقت.</span>
+      <button class="btn btn-primary" id="install-go" type="button">ثبّت المتجر</button>
+      <button class="ib-close" id="install-close" type="button" aria-label="قفل">×</button>
+    </div>
+  </div>
+
 <main>
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
+        <div class="eyebrow">مطبعة أونلاين — القاهرة</div>
         <h1><span class="w" style="--d:0s">اطبع</span> <span class="w" style="--d:.05s">اللي</span> <span class="w hl" style="--d:.1s">على مزاجك</span></h1>
-        <p class="lead">تيشيرتات، مجات، كابات، جرابات، وأكتر — أي حاجة ممكن تتطبع. بنطبعها بعد ما تطلبها، الدفع عند الاستلام، والسعر اللي شايفه شامل الشحن والتوصيل علينا.</p>
+        <p class="lead">بوسترات، كابات، كفرات موبايل، وستيكرز. بنطبعها بعد ما تطلبها، والدفع عند الاستلام.</p>
         <div class="hero-cta">
           <a class="btn btn-primary" href="#products">شوف المنتجات</a>
-          <a class="btn btn-ghost" href="custom.html">حط تصميمك</a>
+          <a class="btn btn-ghost" href="custom.html#upload">عندك تصميم؟</a>
         </div>
+        <p class="hero-trust"><span>الدفع عند الاستلام</span><span>توصيل ٣–٥ أيام</span><span>الشحن مشمول</span><span>من <b id="min-price">—</b></span></p>
       </div>
       <div class="hero-art reveal">
-        <img src="img/d3-tee.webp" alt="تيشيرت مطبوع من حبرة" width="1000" height="1000">
-        <span class="tag">طباعة عند الطلب</span>
+        <div class="hero-print hero-lay" id="hero-lay" role="img" aria-label="منتجات حبرة: كاب وبوستر وكفر وشيت ستيكرز مطبوعين على الطلب">
+          <img class="hl i1" data-hk="poster" alt="بوستر مطبوع" loading="eager">
+          <img class="hl i2" data-hk="cap" alt="كاب مطبوع" loading="eager">
+          <img class="hl i3" data-hk="case" alt="كفر موبايل مطبوع" loading="eager">
+          <img class="hl i4" data-hk="sticker" alt="شيت ستيكرز" loading="eager">
+        </div>
+                        <span class="tag">طباعة عند الطلب</span>
       </div>
     </div>
   </section>
 
   <div class="marquee" aria-hidden="true">
-    <div class="marquee-track" id="marquee-track"></div>
+    <div class="marquee-track" id="marquee-track"><span>بنطبع بعد الطلب</span><span>الدفع عند الاستلام</span><span>شحن لكل المحافظات</span><span>استبدال ٧ أيام</span><span>تصميمات جاهزة أو تصميمك انت</span><span>بنطبع بعد الطلب</span><span>الدفع عند الاستلام</span><span>شحن لكل المحافظات</span><span>استبدال ٧ أيام</span><span>تصميمات جاهزة أو تصميمك انت</span></div>
   </div>
+
+  <section class="section" id="categories">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>الأقسام</h2>
+        <p>اختار القسم اللي يناسبك.</p>
+      </div>
+      <div class="cats-grid" id="cats-grid"></div>
+    </div>
+  </section>
 
   <section class="section" id="products">
     <div class="wrap">
       <div class="section-head">
         <h2>المنتجات</h2>
-        <p>بنطبع بعد الطلب، والسعر شامل الشحن والتوصيل.</p>
+        <p>بنطبع بعد الطلب. الشحن مشمول في السعر، والتوصيل ٣–٥ أيام لكل المحافظات.</p>
       </div>
-      <div class="searchbar">
-        <input id="search" type="search" placeholder="دوّر على منتج…" autocomplete="off" aria-label="بحث في المنتجات">
-        <select id="sort" aria-label="ترتيب المنتجات">
-          <option value="new">الأحدث</option>
-          <option value="cheap">الأرخص</option>
-          <option value="expensive">الأغلى</option>
-        </select>
-      </div>
-      <div class="chips" id="filters" style="margin-bottom:12px"></div>
       <div class="grid" id="grid"></div>
+      <div class="section-more"><a class="btn btn-ghost" href="products.html" id="see-all">شوف كل المنتجات</a></div>
 
       <div class="perks">
         <div class="perk reveal">
@@ -140,8 +186,17 @@
       <a href="privacy.html">الخصوصية</a>
       <a href="contact.html">تواصل معنا</a>
       <a href="track.html">تتبع الطلب</a>
-      <a href="custom.html">حط تصميمك</a>
+      <a href="custom.html">تصميمات جاهزة</a>
     </nav>
+    <div class="footcats">
+      <span>الأقسام:</span>
+      <a href="index.html?kind=poster-film">بوسترات — أفلام وكوميكس</a>
+      <a href="index.html?kind=poster-typo">بوسترات — تايبوغرافي</a>
+      <a href="index.html?kind=poster-geo">بوسترات — هندسي</a>
+      <a href="index.html?kind=cap">كابات</a>
+      <a href="index.html?kind=sticker-case">ستيكرز وكفرات موبايل</a>
+    </div>
+    
   </div>
 </footer>
 <a class="wa-float" href="https://wa.me/201064177487" rel="noopener" aria-label="كلمنا على واتساب" data-wa>
