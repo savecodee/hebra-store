@@ -356,7 +356,15 @@ exports.handler = async (event) => {
       const orders = await getOrders();
       orders.unshift(order);
       await setOrders(orders.slice(0, 2000));
-      return json(200, { ok: true, orderNo, total, subtotal, discount, surcharge, notified, deposit: deposit ? { amount: deposit.amount, remaining: deposit.remaining, percent: deposit.percent, number: deposit.number, proof: true } : null });
+      /* ما بنقولش للعميل "وصلنا طلبك" غير بعد ما نتأكد إنه اتكتب فعلًا */
+      let saved = false;
+      for (let i = 0; i < 4 && !saved; i++) {
+        const back = await getOrders();
+        saved = back.some((x) => x && x.orderNo === orderNo);
+        if (!saved) await new Promise((r) => setTimeout(r, 300));
+      }
+      if (!saved) return json(500, { ok: false, saved: false, error: "not-saved", message: "الطلب ما اتسجلش على السيرفر. جرّب تاني أو كلمنا على واتساب." });
+      return json(200, { ok: true, saved: true, orderNo, total, subtotal, discount, surcharge, notified, deposit: deposit ? { amount: deposit.amount, remaining: deposit.remaining, percent: deposit.percent, number: deposit.number, proof: true } : null });
     }
 
     if (path === "/customer-image" && event.httpMethod === "POST") {

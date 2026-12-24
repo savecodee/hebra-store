@@ -1088,7 +1088,8 @@ function initCheckout() {
         })
       });
       const out = await res.json().catch(() => ({}));
-      if (!res.ok || !out.ok) throw new Error(out.error || "failed");
+      /* التأكيد بس لما السيرفر يقول إنه سجّل الطلب فعلًا */
+      if (!res.ok || !out.ok || out.saved === false) throw new Error(out.error || "not-saved");
       localStorage.removeItem(CART_KEY);
       try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) { /* مش حرج */ }
       paintCartBadge();
@@ -1117,7 +1118,8 @@ function initCheckout() {
       btn.textContent = "أكد الطلب";
       const note = document.getElementById("co-error");
       note.hidden = false;
-      note.textContent = "مش قادرين نبعت الطلب دلوقتي. جرّب تاني، أو ابعتلنا على واتساب.";
+      note.innerHTML = 'مش اتأكدنا إن الطلب اتسجل، فمش هنسجله كأنه تم. جرّب تبعت تاني من الزرار اللي تحت، ولو فضل مش راضي كلمنا على <a href="https://wa.me/' + BRAND.whatsapp + '">واتساب ' + BRAND.whatsapp + '</a> أو اتصل على <b>' + BRAND.whatsapp + '</b> وقول رقم طلبك لو ظهر.';
+      note.scrollIntoView({ block: "center", behavior: "smooth" });
     }
   });
 }
