@@ -177,7 +177,8 @@ check();document.addEventListener("visibilitychange",function(){if(document.visi
         </div>
         <p class="pmeta" id="usage-orders" style="margin:12px 0 0"></p>
         <p class="pmeta" style="margin:6px 0 0">الرقم الرسمي دايمًا في لوحة Vercel.</p>
-        <a class="btn btn-ghost btn-block" href="/api/admin/export" download style="margin-top:12px">نزّل نسخة JSON من كل البيانات</a>
+        <a class="btn btn-ghost btn-block" href="/api/admin/export" download style="margin-top:12px">نزّل نسخة JSON (البيانات + مراجع الملفات)</a>
+        <a class="btn btn-ghost btn-block" href="/api/admin/export?files=1" download style="margin-top:8px">نزّل نسخة كاملة (بالصور والملفات)</a>
       </div>
       <div class="card2">
         <div class="f"><label for="s-name">اسم المتجر</label><input id="s-name"></div>

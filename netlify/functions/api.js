@@ -440,12 +440,36 @@ exports.handler = async (event) => {
     }
     if (path === "/admin/export" && event.httpMethod === "GET") {
       if (!isAdmin(event)) return json(401, { ok: false, error: "unauthorized" });
+      const withFiles = String((event.queryStringParameters || {}).files || "") === "1";
+      const products = await getProducts();
+      const orders = await getOrders();
+      const settings = await getSettings();
+      const coupons = await getCoupons();
+      /* مراجع كل الملفات — ولو files=1 بيتضاف محتوى الملف نفسه base64 */
+      const fileRefs = [];
+      const push = (o, kind, f) => {
+        if (!f || !f.key) return;
+        fileRefs.push({ orderNo: o.orderNo || o.id, kind, key: f.key, url: f.url || `/api/${f.key}`, originalName: f.originalName || "", size: Number(f.size || 0) });
+      };
+      orders.forEach((o) => {
+        push(o, "design", o.customerImage);
+        (o.items || []).forEach((i) => push(o, "design", i.customerImage));
+        if (o.deposit) push(o, "proof", o.deposit.proof);
+      });
+      if (withFiles) {
+        const st = blobs("hebra");
+        for (const ref of fileRefs) {
+          try {
+            const entry = await st.getWithMetadata(ref.key, { type: "arrayBuffer" });
+            if (entry && entry.data) ref.data = Buffer.from(entry.data).toString("base64");
+          } catch (e) { /* مش موجود */ }
+        }
+      }
       const dump = {
         exportedAt: new Date().toISOString(),
-        products: await getProducts(),
-        orders: await getOrders(),
-        settings: await getSettings(),
-        coupons: await getCoupons()
+        includesFiles: withFiles,
+        files: fileRefs,
+        products, orders, settings, coupons
       };
       return {
         statusCode: 200,
