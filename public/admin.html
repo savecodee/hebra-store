@@ -161,6 +161,24 @@ check();document.addEventListener("visibilitychange",function(){if(document.visi
       </div>
     </section>
     <section id="tab-settings" class="hidden">
+      <div class="card2" id="usage-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+          <b style="font-size:16px">الاستخدام الشهر ده</b>
+          <span class="pmeta" id="usage-month"></span>
+        </div>
+        <div style="margin-top:12px">
+          <div style="display:flex;justify-content:space-between;font-size:13px"><span>عمليات التخزين</span><b id="usage-ops-txt">—</b></div>
+          <div style="height:10px;border-radius:99px;background:#EFE7D8;overflow:hidden;margin-top:6px"><div id="usage-ops-bar" style="height:100%;width:0%;background:#2E7D32;transition:width .3s"></div></div>
+          <p class="pmeta" id="usage-ops-note" style="margin:6px 0 0"></p>
+        </div>
+        <div style="margin-top:14px">
+          <div style="display:flex;justify-content:space-between;font-size:13px"><span>التخزين المستخدم</span><b id="usage-st-txt">—</b></div>
+          <div style="height:10px;border-radius:99px;background:#EFE7D8;overflow:hidden;margin-top:6px"><div id="usage-st-bar" style="height:100%;width:0%;background:#2E7D32;transition:width .3s"></div></div>
+        </div>
+        <p class="pmeta" id="usage-orders" style="margin:12px 0 0"></p>
+        <p class="pmeta" style="margin:6px 0 0">الرقم الرسمي دايمًا في لوحة Vercel.</p>
+        <a class="btn btn-ghost btn-block" href="/api/admin/export" download style="margin-top:12px">نزّل نسخة JSON من كل البيانات</a>
+      </div>
       <div class="card2">
         <div class="f"><label for="s-name">اسم المتجر</label><input id="s-name"></div>
         <div class="f"><label for="s-ship">سطر الشحن اللي يظهر في الموقع</label><input id="s-ship"></div>
@@ -575,6 +593,7 @@ document.querySelectorAll(".tab").forEach((t) => {
     ["products", "orders", "coupons", "settings", "kinds"].forEach((n) => document.getElementById("tab-" + n).classList.toggle("hidden", n !== t.dataset.tab));
   document.querySelectorAll(".tb").forEach((b) => b.setAttribute("aria-current", String(b.dataset.tab === t.dataset.tab)));
     if (t.dataset.tab === "orders") loadOrders();
+    if (t.dataset.tab === "settings") loadUsage();
     if (t.dataset.tab === "coupons") loadCoupons();
   };
 });
@@ -665,6 +684,25 @@ document.getElementById("save-settings").onclick = async () => {
   }) });
   if ((await r.json()).ok) toast("اتحفظت الإعدادات");
 };
+async function loadUsage() {
+  try {
+    const r = await api("/admin/usage");
+    const j = await r.json();
+    if (!j.ok) return;
+    const u = j.usage;
+    const opsPct = Math.min(100, Math.round((u.estAdvanced / u.advancedBudget) * 100));
+    const stPct = Math.min(100, Math.round((u.estStorageMB / u.storageBudgetMB) * 100));
+    const color = (p) => (p >= 70 ? "#B3261E" : p >= 50 ? "#B26A00" : "#2E7D32");
+    document.getElementById("usage-month").textContent = u.month;
+    document.getElementById("usage-ops-txt").textContent = `${u.estAdvanced} من ${u.advancedBudget} (${opsPct}٪)`;
+    const ob = document.getElementById("usage-ops-bar"); ob.style.width = opsPct + "%"; ob.style.background = color(opsPct);
+    document.getElementById("usage-ops-note").textContent = opsPct >= 70 ? "قربنا من الحد — لازم نقفل الشهر على كده." : "تحت الحد براحة.";
+    document.getElementById("usage-st-txt").textContent = `${u.estStorageMB} ميجا من ${u.storageBudgetMB} (${stPct}٪)`;
+    const sb = document.getElementById("usage-st-bar"); sb.style.width = stPct + "%"; sb.style.background = color(stPct);
+    document.getElementById("usage-orders").textContent = `${u.ordersMonth} أوردر الشهر ده · ${u.uploadsMonth} ملف مرفوع · ${u.liveFiles} ملف لسه متخزن`;
+  } catch (e) { /* مش حرج */ }
+}
+
 document.getElementById("logout").onclick = async () => {
   try { await api("/admin/logout", { method: "POST" }); } catch (e) { /* الخروج المحلي أهم */ }
   try {

@@ -12,13 +12,11 @@ const json = (statusCode, obj, extraHeaders) => ({
   body: JSON.stringify(obj)
 });
 
+const { getStore: storeFor } = require("../../lib/store");
 function blobs(name) {
-  const { getStore } = require("@netlify/blobs");
-  const siteID = process.env.BLOBS_SITE_ID;
-  const token = process.env.BLOBS_TOKEN;
-  if (siteID && token) return getStore({ name, siteID, token, consistency: "strong" });
-  return getStore({ name, consistency: "strong" });
+  return storeFor(name);
 }
+const SITE = (process.env.SITE_URL || "https://hebr-eg.netlify.app").replace(/\/$/, "");
 
 const SECRET = process.env.ADMIN_SECRET || "dev-secret-change-me";
 const PASSWORD = process.env.ADMIN_PASSWORD || "";
@@ -133,6 +131,72 @@ function normalizeProduct(p) {
   };
 }
 
+/* ---------- تنضيف الملفات ---------- */
+async function deleteOrderFiles(order) {
+  const s = blobs("hebra");
+  const keys = [];
+  if (order.customerImage && order.customerImage.key) keys.push(order.customerImage.key);
+  (order.items || []).forEach((i) => { if (i.customerImage && i.customerImage.key) keys.push(i.customerImage.key); });
+  if (order.deposit && order.deposit.proof && order.deposit.proof.key) keys.push(order.deposit.proof.key);
+  const uniq = [...new Set(keys)];
+  let deleted = 0;
+  for (const k of uniq) { try { await s.delete(k); deleted++; } catch (e) { /* مش موجود */ } }
+  return { deleted, keys: uniq };
+}
+
+async function sweepOldFiles(days) {
+  const s = blobs("hebra");
+  const cutoff = Date.now() - days * 24 * 3600 * 1000;
+  let scanned = 0, removed = 0;
+  for (const prefix of ["deposit-proof/", "customer/", "deposit/"]) {
+    let list = [];
+    try { list = await s.list(prefix); } catch (e) { list = []; }
+    for (const b of list) {
+      scanned++;
+      const at = b.uploadedAt ? new Date(b.uploadedAt).getTime() : 0;
+      if (at && at < cutoff) { try { await s.delete(b.key); removed++; } catch (e) {} }
+    }
+  }
+  return { scanned, removed, days };
+}
+
+async function usageReport() {
+  const orders = await getOrders();
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  let ordersMonth = 0, uploadsMonth = 0, bytesMonth = 0;
+  for (const o of orders) {
+    const at = new Date(o.createdAt || 0).getTime();
+    const files = [];
+    if (o.customerImage) files.push(o.customerImage);
+    (o.items || []).forEach((i) => { if (i.customerImage) files.push(i.customerImage); });
+    if (o.deposit && o.deposit.proof) files.push(o.deposit.proof);
+    if (at >= monthStart) {
+      ordersMonth++;
+      uploadsMonth += files.length;
+      files.forEach((f) => { bytesMonth += Number(f.size || 0); });
+    }
+  }
+  const live = [];
+  for (const o of orders) {
+    if (o.filesDeletedAt) continue;
+    if (o.customerImage) live.push(o.customerImage);
+    (o.items || []).forEach((i) => { if (i.customerImage) live.push(i.customerImage); });
+    if (o.deposit && o.deposit.proof) live.push(o.deposit.proof);
+  }
+  const liveBytes = live.reduce((a, f) => a + Number(f.size || 0), 0);
+  const estAdvanced = uploadsMonth + ordersMonth * 2 + Math.round(ordersMonth * 0.3);
+  return {
+    month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
+    ordersMonth, uploadsMonth,
+    estAdvanced, advancedBudget: 2000,
+    estStorageMB: Math.round((liveBytes + 2.8 * 1024 * 1024) / 1024 / 1024 * 10) / 10,
+    storageBudgetMB: 1024,
+    liveFiles: live.length,
+    orders: orders.length
+  };
+}
+
 exports.handler = async (event) => {
   const path = (event.path || "").replace(/^\/\.netlify\/functions\/api/, "").replace(/^\/api/, "") || "/";
   const q = event.queryStringParameters || {};
@@ -153,10 +217,10 @@ exports.handler = async (event) => {
 
     if (path === "/products" && event.httpMethod === "GET") {
       const products = (await getProducts()).filter((p) => p.active !== false);
-      return json(200, { ok: true, products });
+      return json(200, { ok: true, products }, { "cache-control": "public, s-maxage=60, stale-while-revalidate=300" });
     }
     if (path === "/settings" && event.httpMethod === "GET") {
-      return json(200, { ok: true, settings: await getSettings() });
+      return json(200, { ok: true, settings: await getSettings() }, { "cache-control": "public, s-maxage=60, stale-while-revalidate=300" });
     }
     if ((path.startsWith("/img/") || path.startsWith("/customer/") || path.startsWith("/deposit/") || path.startsWith("/deposit-proof/")) && event.httpMethod === "GET") {
       const key = decodeURIComponent(path.replace(/^\//, ""));
@@ -204,7 +268,7 @@ exports.handler = async (event) => {
           id: p.id, name: p.name, price: p.price, qty, opts: chosen, extra,
           line: gross,
           depositFixed: Math.max(0, Math.round(Number(p.depositFixed) || 0)),
-          customerImage: imgKey ? { key: imgKey, url: `/api/${imgKey}`, originalName: clean(it.customerImageName, 80) } : null
+          customerImage: imgKey ? { key: imgKey, url: `/api/${imgKey}`, originalName: clean(it.customerImageName, 80), size: Math.max(0, Math.round(Number(it.customerImageSize) || 0)) } : null
         });
       }
       if (!items.length) errors.push("items");
@@ -254,13 +318,9 @@ exports.handler = async (event) => {
         const pct = Math.min(100, Math.max(1, Math.round(Number(depCfg.percent) || 50)));
         const fixedSum = items.reduce((s2, i) => s2 + (i.depositFixed > 0 ? i.depositFixed * i.qty : 0), 0);
         const amount = Math.min(total, Math.max(1, fixedSum > 0 ? fixedSum : Math.round(total * pct / 100)));
-        deposit = { amount, remaining: Math.max(0, total - amount), percent: pct, number: clean(depCfg.number, 30), paid: false, paidAt: null, proof: { key: proofKey, url: `/api/${proofKey}`, at: now0() }, rejectedAt: null };
+        deposit = { amount, remaining: Math.max(0, total - amount), percent: pct, number: clean(depCfg.number, 30), paid: false, paidAt: null, proof: { key: proofKey, url: `/api/${proofKey}`, at: now0(), size: Math.max(0, Math.round(Number(body.depositProofSize) || 0)) }, rejectedAt: null };
       }
       const order = { id: orderNo, orderNo, createdAt: now.toISOString(), status: deposit ? "deposit_pending" : "new", customer, items, subtotal, bundleDiscount, discount, coupon: couponCode, surcharge, total, payment: deposit ? "deposit" : "cod", deposit, customerImage };
-
-      const orders = await getOrders();
-      orders.unshift(order);
-      await setOrders(orders.slice(0, 2000));
 
       let notified = false;
       const token = process.env.TELEGRAM_BOT_TOKEN, chat = String(settings.telegramChat || process.env.TELEGRAM_CHAT_ID || "").trim();
@@ -276,23 +336,22 @@ exports.handler = async (event) => {
         const text = [`🛒 طلب جديد في ${settings.storeName} — ${orderNo}`, "", `👤 ${customer.name}`, `📱 ${customer.phone}`, `🗺️ ${customer.gov}`, `🏠 ${customer.address}`, customer.notes ? `📝 ${customer.notes}` : "", "", ...itemLines, "", bundleLine, couponLine, shipLine, ...payLine].filter(Boolean).join("\n");
         const replyMarkup = deposit ? { inline_keyboard: [[{ text: "✅ تأكيد العربون", callback_data: `dep:${orderNo}:paid` }, { text: "❌ رفض", callback_data: `dep:${orderNo}:reject` }]] } : undefined;
         try {
-          const proofUrl = deposit && deposit.proof ? `https://hebr-eg.netlify.app${deposit.proof.url}` : "";
+          const proofUrl = deposit && deposit.proof ? `${SITE}${deposit.proof.url}` : "";
           const api = customerImage
-            ? { method: "sendPhoto", body: { chat_id: chat, photo: `https://hebr-eg.netlify.app${customerImage.url}`, caption: `${text}\n\nصورة العميل: مرفوعة`, reply_markup: replyMarkup } }
+            ? { method: "sendPhoto", body: { chat_id: chat, photo: `${SITE}${customerImage.url}`, caption: `${text}\n\nصورة العميل: مرفوعة`, reply_markup: replyMarkup } }
             : proofUrl
               ? { method: "sendPhoto", body: { chat_id: chat, photo: proofUrl, caption: `${text}\n\n🧾 صورة تحويل العربون مرفوعة`, reply_markup: replyMarkup } }
               : { method: "sendMessage", body: { chat_id: chat, text, disable_web_page_preview: true, reply_markup: replyMarkup } };
           const r = await fetch(`https://api.telegram.org/bot${token}/${api.method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(api.body) });
           const out = await r.json().catch(() => ({}));
           notified = Boolean(out && out.ok);
-          if (out && out.ok && out.result && out.result.message_id) {
-            order.telegramMessageId = out.result.message_id;
-            const fresh = await getOrders();
-            const idx = fresh.findIndex((x) => x.id === order.id);
-            if (idx >= 0) { fresh[idx].telegramMessageId = out.result.message_id; await setOrders(fresh); }
-          }
+          if (out && out.ok && out.result && out.result.message_id) order.telegramMessageId = out.result.message_id;
         } catch (e) { /* ignore */ }
       }
+      /* كتابة واحدة للأوردرات بعد تيليجرام — الأوردر يكلّف عملية تخزين واحدة */
+      const orders = await getOrders();
+      orders.unshift(order);
+      await setOrders(orders.slice(0, 2000));
       return json(200, { ok: true, orderNo, total, subtotal, discount, surcharge, notified, deposit: deposit ? { amount: deposit.amount, remaining: deposit.remaining, percent: deposit.percent, number: deposit.number, proof: true } : null });
     }
 
@@ -365,6 +424,39 @@ exports.handler = async (event) => {
     }
     if (path === "/admin/session" && event.httpMethod === "GET") {
       return json(200, { ok: isAdmin(event) });
+    }
+    /* ---------- كناسة أسبوعية (cron) ---------- */
+    if (path === "/cron/sweep" && (event.httpMethod === "GET" || event.httpMethod === "POST")) {
+      const secret = process.env.CRON_SECRET || "";
+      const hdr = event.headers.authorization || event.headers.Authorization || "";
+      const isCron = secret ? hdr === `Bearer ${secret}` : false;
+      if (!isCron && !isAdmin(event)) return json(401, { ok: false, error: "unauthorized" });
+      const out = await sweepOldFiles(30);
+      return json(200, { ok: true, ...out });
+    }
+    if (path === "/admin/usage" && event.httpMethod === "GET") {
+      if (!isAdmin(event)) return json(401, { ok: false, error: "unauthorized" });
+      return json(200, { ok: true, usage: await usageReport() });
+    }
+    if (path === "/admin/export" && event.httpMethod === "GET") {
+      if (!isAdmin(event)) return json(401, { ok: false, error: "unauthorized" });
+      const dump = {
+        exportedAt: new Date().toISOString(),
+        products: await getProducts(),
+        orders: await getOrders(),
+        settings: await getSettings(),
+        coupons: await getCoupons()
+      };
+      return {
+        statusCode: 200,
+        headers: {
+          "content-type": "application/json; charset=utf-8",
+          "content-disposition": `attachment; filename="hebra-backup-${new Date().toISOString().slice(0, 10)}.json"`,
+          "cache-control": "no-store",
+          ...CORS
+        },
+        body: JSON.stringify(dump, null, 2)
+      };
     }
     if (path.startsWith("/admin/") && !isAdmin(event)) return json(401, { ok: false, error: "unauthorized" });
 
@@ -497,6 +589,10 @@ exports.handler = async (event) => {
       o.status = ["new", "confirmed", "shipped", "delivered", "cancelled", "deposit_pending", "deposit_paid"].includes(body.status) ? body.status : o.status;
       if (o.deposit && body.depositPaid === true) { o.deposit.paid = true; o.deposit.paidAt = new Date().toISOString(); o.status = "deposit_paid"; }
       if (o.deposit && body.depositPaid === false) { o.deposit.paid = false; o.deposit.paidAt = null; if (o.status === "deposit_paid") o.status = "deposit_pending"; }
+      if ((o.status === "shipped" || o.status === "delivered") && !o.filesDeletedAt) {
+        const del = await deleteOrderFiles(o);
+        if (del.deleted) o.filesDeletedAt = new Date().toISOString();
+      }
       await setOrders(orders);
       return json(200, { ok: true, order: o });
     }

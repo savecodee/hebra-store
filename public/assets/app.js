@@ -570,14 +570,19 @@ function initProduct() {
       if (Math.min(dims.w, dims.h) < 1200) {
         warn = "دقة الصورة قليلة (" + dims.w + "×" + dims.h + "). الطبعة ممكن تطلع مش واضحة — تقدر تكمّل لو عايز.";
       }
-      // ارفع الأصل من غير تصغير
-      const up = await fetch("/api/customer-image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ dataUrl, name: file.name }) });
+      // تصغير قبل الرفع: أقصى ضلع ٣٠٠٠px (~٢٥٠ dpi على ٣٠×٤٠) وبحد أقصى ~١.٥ ميجا
+      let payload = dataUrl;
+      try {
+        payload = await shrinkToLimit(file, 3000, 0.85, 1.5 * 1024 * 1024);
+      } catch (e) { payload = dataUrl; }
+      const approxSize = Math.round((payload.length * 3) / 4);
+      const up = await fetch("/api/customer-image", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ dataUrl: payload, name: file.name }) });
       const uj = await up.json().catch(() => ({}));
       if (!uj.ok) {
         resetCimg(true, (uj.error === "too-big" ? "الصورة أكبر من ١٠ ميجا. صغّرها وجرّب تاني." : "الرفع مرفض، جرّب تاني.") + suffix);
         return;
       }
-      cimg.key = uj.key; cimg.name = file.name; cimg.failed = false;
+      cimg.key = uj.key; cimg.name = file.name; cimg.failed = false; cimg.size = approxSize;
       overlay.src = dataUrl; overlay.hidden = false;
       clearBtn.hidden = false;
       consentWrap.hidden = false;
@@ -667,7 +672,7 @@ function initProduct() {
       document.getElementById("cimg-consent").focus();
       return;
     }
-    addToCart({ id: p.id, opts: { ...state.opts }, labels: chosenLabels(), extra: extraNow(), qty: state.qty, customerImage: cimg.key, customerImageName: cimg.name });
+    addToCart({ id: p.id, opts: { ...state.opts }, labels: chosenLabels(), extra: extraNow(), qty: state.qty, customerImage: cimg.key, customerImageName: cimg.name, customerImageSize: cimg.size || 0 });
     popCartBadge();
     const btn = document.getElementById("add-btn");
     flyToCart(btn);
@@ -794,6 +799,30 @@ function initCart() {
 }
 
 /* ---------- التشيك أوت ---------- */
+function shrinkToLimit(file, maxSide, quality, maxBytes) {
+  const enc = (side, q) => new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, side / Math.max(img.width, img.height));
+      const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", q));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("img")); };
+    img.src = url;
+  });
+  return (async () => {
+    let side = maxSide, q = quality, out = await enc(side, q);
+    while (out.length * 0.75 > maxBytes && side > 1400) { side = Math.round(side * 0.85); q = Math.max(0.7, q - 0.05); out = await enc(side, q); }
+    return out;
+  })();
+}
+
 function shrinkImage(file, maxSide, quality) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -888,6 +917,7 @@ function initCheckout() {
   const pctEl = document.getElementById("dep-pct");
   if (pctEl) pctEl.textContent = arD(depPct) + "٪";
   let depProof = "";
+  let depProofSize = 0;
   const grandTotal = () => {
     const extra = surchargeFor(form.gov.value);
     return Math.max(0, cartTotal() - appliedDiscount + extra);
@@ -951,6 +981,7 @@ function initCheckout() {
         const jr = await r.json().catch(() => ({}));
         if (!jr.ok) throw new Error(jr.error || "fail");
         depProof = jr.key;
+        depProofSize = Math.round((String(dataUrl).length * 3) / 4);
         state.textContent = "تم الرفع ✓";
         document.getElementById("dep-upload").textContent = "صورة التحويل مرفوعة ✓";
         lockSubmit();
@@ -1052,7 +1083,8 @@ function initCheckout() {
           customerImageConsent: cart.some((l) => l.customerImage) ? true : undefined,
           payment: "deposit",
           depositProof: depProof,
-          items: cart.map((l) => ({ id: l.id, opts: l.opts || {}, qty: l.qty, customerImage: l.customerImage || "", customerImageName: l.customerImageName || "" }))
+          depositProofSize: depProofSize,
+          items: cart.map((l) => ({ id: l.id, opts: l.opts || {}, qty: l.qty, customerImage: l.customerImage || "", customerImageName: l.customerImageName || "", customerImageSize: l.customerImageSize || 0 }))
         })
       });
       const out = await res.json().catch(() => ({}));
