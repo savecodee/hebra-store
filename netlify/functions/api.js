@@ -442,6 +442,24 @@ exports.handler = async (event) => {
       if (!isAdmin(event)) return json(401, { ok: false, error: "unauthorized" });
       return json(200, { ok: true, usage: await usageReport() });
     }
+    if (path === "/admin/import" && event.httpMethod === "POST") {
+      /* استيراد نسخة JSON كاملة (نفس صيغة /admin/export?files=1) — بيستخدم في نقل البيانات */
+      if (!isAdmin(event)) return json(401, { ok: false, error: "unauthorized" });
+      let body;
+      try { body = JSON.parse(event.body || "{}"); } catch (e) { return json(422, { ok: false, error: "bad-json", message: "الملف مش JSON صالح" }); }
+      const st = blobs("hebra");
+      const done = { products: 0, orders: 0, settings: 0, coupons: 0, files: 0, skippedFiles: 0 };
+      if (Array.isArray(body.products)) { await st.setJSON("products", body.products); done.products = body.products.length; }
+      if (Array.isArray(body.orders)) { await st.setJSON("orders", body.orders); done.orders = body.orders.length; }
+      if (Array.isArray(body.coupons)) { await st.setJSON("coupons", body.coupons); done.coupons = body.coupons.length; }
+      if (body.settings && typeof body.settings === "object") { await st.setJSON("settings", body.settings); done.settings = 1; }
+      for (const f of Array.isArray(body.files) ? body.files : []) {
+        if (!f || !f.key || !f.data) { done.skippedFiles++; continue; }
+        try { await st.set(f.key, Buffer.from(String(f.data), "base64"), { metadata: { type: f.mime || "application/octet-stream" } }); done.files++; }
+        catch (e) { done.skippedFiles++; }
+      }
+      return json(200, { ok: true, imported: done });
+    }
     if (path === "/admin/export" && event.httpMethod === "GET") {
       if (!isAdmin(event)) return json(401, { ok: false, error: "unauthorized" });
       const withFiles = String((event.queryStringParameters || {}).files || "") === "1";
