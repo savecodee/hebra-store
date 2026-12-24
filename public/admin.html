@@ -233,6 +233,14 @@ const numOf = (v) => { const n = Number(toLatin(v).replace(/[^0-9.\-]/g, "")); r
 const api = (p, o) => fetch("/api" + p, Object.assign({ credentials: "same-origin", headers: { "content-type": "application/json" } }, o || {}));
 let PRODUCTS = [], SETTINGS = {};
 
+const enDigits = (v) => String(v == null ? "" : v).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[\s,،٬]/g, "");
+const isNumText = (v) => /^[0-9]+(\.[0-9]+)?$/.test(enDigits(v));
+const numField = (el, min, max, msg) => {
+  const raw = enDigits(el.value);
+  const n = Number(raw);
+  if (raw === "" || !Number.isFinite(n) || n < min || (max != null && n > max)) { toast(msg, true); el.focus(); return null; }
+  return n;
+};
 const toast = (m, bad) => { const t = document.getElementById("toast"); t.textContent = m; t.style.background = bad ? "#B3261E" : ""; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), bad ? 4200 : 2200); };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -384,6 +392,13 @@ function openEditor(p) {
     if (j.ok) { imageUrl = j.url; toast("اترفعت الصورة"); } else { toast("الصورة مرفضتش، جرّب صورة تانية"); }
   };
   document.getElementById("save-product").onclick = async () => {
+  {
+    const priceEl = document.getElementById("e-price"), costEl = document.getElementById("e-cost");
+    const price = numField(priceEl, 1, null, "سعر المنتج لازم يكون رقم أكبر من صفر");
+    if (price == null) return;
+    const cost = enDigits(costEl.value) === "" ? 0 : numField(costEl, 0, null, "التكلفة لازم تكون رقم صفر أو أكبر");
+    if (cost == null) return;
+  }
     const colors = [...document.querySelectorAll("#e-colors .colors-row")].map((row) => ({
       hex: row.querySelector("[data-chex]").value,
       name: row.querySelector("[data-cname]").value.trim()
@@ -623,6 +638,21 @@ function parseKinds(text, models) {
 document.getElementById("save-kinds").onclick = async () => {
   const models = document.getElementById("k-models").value.split("\n").map((x) => x.trim()).filter(Boolean);
   const kinds = parseKinds(document.getElementById("k-kinds").value, models);
+  const depNumEl = document.getElementById("s-dep-num");
+  const depNumber = enDigits(depNumEl.value).replace(/-/g, "");
+  if (depOn && !/^[0-9]{10,15}$/.test(depNumber)) { toast("رقم تحصيل العربون لازم يكون أرقام بس (١٠ لـ ١٥ رقم)، مثال: 01064177487", true); depNumEl.focus(); return; }
+  for (const q of [2, 3]) {
+    const el = document.getElementById("s-bun-" + q);
+    const n = numField(el, 0, 90, "نسبة خصم الكمية لازم تكون رقم من ٠ لـ ٩٠");
+    if (n == null) return;
+  }
+  for (const line of document.getElementById("s-shipping").value.split("\n")) {
+    const i = line.lastIndexOf(":");
+    if (i < 0) continue;
+    const val = line.slice(i + 1).trim();
+    if (val === "") continue;
+    if (!isNumText(val) || Number(enDigits(val)) < 0) { toast(`شحن «${line.slice(0, i).trim()}» لازم يكون رقم صفر أو أكبر`, true); document.getElementById("s-shipping").focus(); return; }
+  }
   const r = await api("/admin/settings", { method: "PUT", body: JSON.stringify({ kinds }) });
   const j = await r.json();
   if (j.ok) { SETTINGS = j.settings || SETTINGS; toast("اتحفظت " + kinds.length + " أنواع"); renderProducts(); }

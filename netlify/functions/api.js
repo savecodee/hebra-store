@@ -43,6 +43,10 @@ function readCookie(event, name) {
   return m ? decodeURIComponent(m[1]) : "";
 }
 const isAdmin = (event) => Boolean(verify(readCookie(event, "hebra_admin")));
+/* أرقام الفورمات: بنرفض القيمة الغلط بدل ما نحوّلها لقيمة افتراضية في صمت */
+const isBlank = (v) => v == null || String(v).trim() === "";
+const numOk = (v) => !isBlank(v) && Number.isFinite(num(v)) && /^[0-9٠-٩]+(\.[0-9٠-٩]+)?$/.test(String(v).replace(/[\s,،٬]/g, ""));
+const badNum = (error, message) => json(422, { ok: false, error, message });
 
 const DEFAULT_SETTINGS = { storeName: "حبرة", shippingLine: "شامل الشحن", contact: "201064177487", whatsappNote: "كلمنا على واتساب", shipping: {}, kinds: [], models: [], deposit: { enabled: true, percent: 50, number: "01064177487" }, telegramChat: "", offers: { text: "", endAt: "" }, pixelId: "", bundles: { enabled: true, tiers: [{ qty: 2, percent: 10 }, { qty: 3, percent: 15 }] } };
 
@@ -489,8 +493,14 @@ exports.handler = async (event) => {
     }
     if (path === "/admin/products" && (event.httpMethod === "POST" || event.httpMethod === "PUT")) {
       const body = JSON.parse(event.body || "{}");
-      const p = normalizeProduct(body.product || body);
-      if (!p.name) return json(422, { ok: false, error: "name-required" });
+      const raw = body.product || body;
+      if (!clean(raw.name, 80)) return json(422, { ok: false, error: "name-required", message: "لازم اسم للمنتج" });
+      if (!numOk(raw.price) || num(raw.price) <= 0) return badNum("product-price", "سعر المنتج لازم يكون رقم أكبر من صفر");
+      if (!isBlank(raw.cost) && (!numOk(raw.cost) || num(raw.cost) < 0)) return badNum("product-cost", "تكلفة المنتج لازم تكون رقم صفر أو أكبر");
+      const badExtra = (Array.isArray(raw.options) ? raw.options : []).some((o) => (Array.isArray(o.values) ? o.values : []).some((v) => !isBlank(v.extra) && (!numOk(v.extra) || num(v.extra) < 0)));
+      if (badExtra) return badNum("option-extra", "الزيادة على أي اختيار لازم تكون رقم صفر أو أكبر");
+      const p = normalizeProduct(raw);
+      if (!p.name) return json(422, { ok: false, error: "name-required", message: "لازم اسم للمنتج" });
       if (!p.options.length) {
         const st = await getSettings();
         const k = (st.kinds || []).find((x) => x.id === p.kind);
@@ -527,12 +537,18 @@ exports.handler = async (event) => {
       const body = JSON.parse(event.body || "{}");
       const c = body.coupon || {};
       const code = clean(c.code, 30).toUpperCase().replace(/\s+/g, "");
-      if (code.length < 3) return json(422, { ok: false, error: "code" });
+      if (code.length < 3) return json(422, { ok: false, error: "code", message: "كود الكوبون لازم ٣ حروف على الأقل" });
+      if (!numOk(c.value)) return badNum("coupon-value", "قيمة الكوبون لازم تكون رقم أكبر من صفر");
+      const cType = c.type === "fixed" ? "fixed" : "percent";
+      const cVal = Math.round(num(c.value));
+      if (cVal <= 0) return badNum("coupon-value", "قيمة الكوبون لازم تكون أكبر من صفر");
+      if (cType === "percent" && cVal > 100) return badNum("coupon-value", "نسبة الكوبون لازم تكون من ١ لـ ١٠٠");
+      if (c.maxUses != null && String(c.maxUses).trim() !== "" && (!numOk(c.maxUses) || num(c.maxUses) < 0)) return badNum("coupon-uses", "عدد مرات استخدام الكوبون لازم يكون رقم صفر أو أكبر");
       const list = await getCoupons();
       const item = {
         code,
-        type: c.type === "fixed" ? "fixed" : "percent",
-        value: Math.max(0, Math.round(Number(c.value) || 0)),
+        type: cType,
+        value: cVal,
         expiresAt: c.expiresAt ? clean(c.expiresAt, 30) : "",
         maxUses: Math.max(0, Math.round(Number(c.maxUses) || 0)),
         used: Number(c.used || 0),
@@ -560,22 +576,38 @@ exports.handler = async (event) => {
         if (body.deposit.enabled !== false && (String(rawPct == null ? "" : rawPct).trim() === "" || !Number.isFinite(pctNum) || pctNum < 1 || pctNum > 100)) {
           return json(422, { ok: false, error: "deposit-percent", message: "نسبة العربون لازم تكون رقم من ١ لـ ١٠٠. اكتب ٧٠ مثلًا." });
         }
+        const depEnabled = body.deposit.enabled !== false;
+        const depNumber = String(body.deposit.number == null ? "" : body.deposit.number).replace(/[\s-]/g, "");
+        if (depEnabled && !/^[0-9٠-٩]{10,15}$/.test(depNumber)) {
+          return badNum("deposit-number", "رقم تحصيل العربون لازم يكون أرقام بس (١٠ لـ ١٥ رقم)، مثال: 01064177487");
+        }
         next.deposit = {
-          enabled: body.deposit.enabled !== false,
+          enabled: depEnabled,
           percent: Math.min(100, Math.max(1, pctNum || 50)),
-          number: clean(body.deposit.number, 30)
+          number: clean(depNumber, 30)
         };
       }
       if (typeof body.telegramChat === "string") next.telegramChat = clean(body.telegramChat, 40);
       if (body.offers && typeof body.offers === "object") {
-        next.offers = { text: clean(body.offers.text, 80), endAt: clean(body.offers.endAt, 30) };
+        const endAt = clean(body.offers.endAt, 30);
+        if (endAt && !Number.isFinite(Date.parse(endAt))) return badNum("offer-date", "تاريخ نهاية العرض مش تاريخ صحيح");
+        next.offers = { text: clean(body.offers.text, 80), endAt };
       }
       if (typeof body.pixelId === "string") next.pixelId = clean(body.pixelId, 30);
       if (body.bundles && typeof body.bundles === "object") {
-        const tiers = (Array.isArray(body.bundles.tiers) ? body.bundles.tiers : []).slice(0, 5)
-          .map((t) => ({ qty: Math.min(50, Math.max(2, Math.round(num(t.qty) || 2))), percent: Math.min(90, Math.max(0, Math.round(num(t.percent)))) }))
-          .sort((x, y) => x.qty - y.qty);
-        next.bundles = { enabled: body.bundles.enabled !== false, tiers };
+        const rawTiers = (Array.isArray(body.bundles.tiers) ? body.bundles.tiers : []).slice(0, 5);
+        const tiers = [];
+        for (const t of rawTiers) {
+          if (!numOk(t.qty)) return badNum("bundle-qty", "عدد القطع في خصم الكمية لازم يكون رقم من ٢ لـ ٥٠");
+          if (!numOk(t.percent)) return badNum("bundle-percent", "نسبة خصم الكمية لازم تكون رقم من ٠ لـ ٩٠");
+          const qty = Math.round(num(t.qty));
+          const pct = Math.round(num(t.percent));
+          if (qty < 2 || qty > 50) return badNum("bundle-qty", "عدد القطع في خصم الكمية لازم يكون من ٢ لـ ٥٠");
+          if (pct < 0 || pct > 90) return badNum("bundle-percent", "نسبة خصم الكمية لازم تكون من ٠ لـ ٩٠");
+          if (tiers.some((x) => x.qty === qty)) return badNum("bundle-dup", "فيه عدد قطع متكرر في خصم الكمية");
+          tiers.push({ qty, percent: pct });
+        }
+        next.bundles = { enabled: body.bundles.enabled !== false, tiers: tiers.sort((x, y) => x.qty - y.qty) };
       }
       if (Array.isArray(body.kinds)) {
         next.kinds = body.kinds.slice(0, 40).map((k) => ({ id: slug(k.id || k.label), label: clean(k.label, 40), options: normalizeOptions(k.options) })).filter((k) => k.label);
@@ -585,7 +617,11 @@ exports.handler = async (event) => {
       }
       if (body.shipping && typeof body.shipping === "object") {
         const ship = {};
-        for (const [k, v] of Object.entries(body.shipping).slice(0, 40)) ship[clean(k, 40)] = Math.max(0, Math.round(num(v)));
+        for (const [k, v] of Object.entries(body.shipping).slice(0, 40)) {
+          if (isBlank(v)) { ship[clean(k, 40)] = 0; continue; }
+          if (!numOk(v) || num(v) < 0) return badNum("shipping-value", `شحن «${clean(k, 40)}» لازم يكون رقم صفر أو أكبر`);
+          ship[clean(k, 40)] = Math.round(num(v));
+        }
         next.shipping = ship;
       }
       const s = blobs("hebra");
