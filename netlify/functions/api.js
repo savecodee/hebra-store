@@ -438,9 +438,15 @@ exports.handler = async (event) => {
       const current = await getSettings();
       const next = { ...current, storeName: clean(body.storeName || current.storeName, 40), shippingLine: clean(body.shippingLine || current.shippingLine, 80), contact: clean(body.contact || current.contact, 30), whatsappNote: clean(body.whatsappNote || current.whatsappNote, 60) };
       if (body.deposit && typeof body.deposit === "object") {
+        /* نسبة العربون: ممنوع تتخزن فاضية أو صفر — بنرفض ونرجّع رسالة واضحة */
+        const rawPct = body.deposit.percent;
+        const pctNum = Math.round(num(rawPct));
+        if (body.deposit.enabled !== false && (String(rawPct == null ? "" : rawPct).trim() === "" || !Number.isFinite(pctNum) || pctNum < 1 || pctNum > 100)) {
+          return json(422, { ok: false, error: "deposit-percent", message: "نسبة العربون لازم تكون رقم من ١ لـ ١٠٠. اكتب ٧٠ مثلًا." });
+        }
         next.deposit = {
           enabled: body.deposit.enabled !== false,
-          percent: Math.min(100, Math.max(1, Math.round(num(body.deposit.percent) || 50))),
+          percent: Math.min(100, Math.max(1, pctNum || 50)),
           number: clean(body.deposit.number, 30)
         };
       }

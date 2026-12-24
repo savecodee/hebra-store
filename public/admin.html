@@ -170,7 +170,7 @@ check();document.addEventListener("visibilitychange",function(){if(document.visi
         <div class="f" style="border-top:1px solid #eee;padding-top:14px;margin-top:6px">
           <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="s-dep-on" style="width:auto"> فعّل العربون في التشيك أوت</label>
         </div>
-        <div class="f"><label for="s-dep-pct">نسبة العربون % (الافتراضي ٥٠)</label><input id="s-dep-pct" inputmode="numeric" value="50"></div>
+        <div class="f"><label for="s-dep-pct">نسبة العربون % (من ١ لـ ١٠٠)</label><input id="s-dep-pct" inputmode="numeric" value="50"></div>
         <div class="f" style="border-top:1px solid #eee;padding-top:14px;margin-top:6px">
           <label for="s-offer-text">شريط عرض (سيبه فاضي لو مفيش عرض)</label>
           <input id="s-offer-text" placeholder="مثال: خصم ١٠٪ على البوسترات لحد آخر الشهر">
@@ -214,7 +214,7 @@ const numOf = (v) => { const n = Number(toLatin(v).replace(/[^0-9.\-]/g, "")); r
 const api = (p, o) => fetch("/api" + p, Object.assign({ credentials: "same-origin", headers: { "content-type": "application/json" } }, o || {}));
 let PRODUCTS = [], SETTINGS = {};
 
-const toast = (m) => { const t = document.getElementById("toast"); t.textContent = m; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 2200); };
+const toast = (m, bad) => { const t = document.getElementById("toast"); t.textContent = m; t.style.background = bad ? "#B3261E" : ""; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), bad ? 4200 : 2200); };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 async function checkSession() {
@@ -632,6 +632,15 @@ if (tgBtn) tgBtn.onclick = async () => {
   tgBtn.disabled = false;
 };
 document.getElementById("save-settings").onclick = async () => {
+  const depEl = document.getElementById("s-dep-pct");
+  const depOn = document.getElementById("s-dep-on").checked;
+  const depRaw = String(depEl.value || "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).trim();
+  const depNum = Math.round(Number(depRaw));
+  if (depOn && (depRaw === "" || !Number.isFinite(depNum) || depNum < 1 || depNum > 100)) {
+    toast("نسبة العربون لازم تكون رقم من ١ لـ ١٠٠", true);
+    depEl.focus();
+    return;
+  }
   const r = await api("/admin/settings", { method: "PUT", body: JSON.stringify({
     storeName: document.getElementById("s-name").value,
     shippingLine: document.getElementById("s-ship").value,
