@@ -8,8 +8,8 @@
    - /api/admin و /api/* عمرهم ما بيتخزنوا في الكاش (بيانات عملاء وأوردرات).
    - عند التفعيل: كل كاش قديم بيتمسح، وكل صفحة مفتوحة بتتعاد تحميلها،
      فأي نسخة قديمة ماسكة التطبيق بتسلّم في نفس اللحظة. */
-const VERSION = "hebra-e1b380263c";
-const BUILD = "e1b380263c";
+const VERSION = "hebra-b618c9e901";
+const BUILD = "b618c9e901";
 const SHELL = "shell-" + VERSION;
 const IMGS = "imgs-" + VERSION;
 const NET_TIMEOUT = 3500;
