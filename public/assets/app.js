@@ -461,7 +461,7 @@ function initProduct() {
       <h1>${p.name}</h1>
       <p class="pdp-desc">${bidiSize(p.desc)}</p>
       <ul class="pdp-specs">
-        <li>${p.kind && p.kind.startsWith("poster") ? "ورق فاخر ٢٥٠ جرام، طباعة بأحبار ثابتة" : p.kind === "cap" ? "كاب قطن مبطّن، تطريز أو طباعة" : p.kind === "sticker-case" ? "خامة متينة، طباعة عالية الجودة" : "خامة مختارة، طباعة عالية الجودة"}</li>
+        <li>${p.kind && p.kind.startsWith("poster") ? "ورق ٢٠٠ جرام، طباعة ديجيتال" : p.kind === "cap" ? "كاب قطن تويل، تطريز أو طباعة" : p.kind === "sticker-case" ? "خامة متينة، طباعة عالية الجودة" : "خامة مختارة، طباعة عالية الجودة"}</li>
         <li>${groups.find((g) => /مقاس/.test(g.label) || g.id === "size") ? "المقاس: " + bidiSize(groups.find((g) => /مقاس/.test(g.label) || g.id === "size").values.map((v) => v.label).join(" / ")) : "مقاس واحد"}</li>
         <li>التوصيل ٣–٥ أيام لكل المحافظات — الشحن مشمول في السعر</li>
         <li>الاستبدال ٧ أيام لو فيه عيب — والتجهيز يومين</li>
