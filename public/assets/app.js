@@ -1,6 +1,6 @@
 /* ===== منطق المتجر: السلة، صفحة المنتج، التشيك أوت ===== */
 const CART_KEY = "hebra_cart_v1";
-const API_URL = "https://hebr-eg.netlify.app/api/order";
+const API_URL = "/api/order"; // نفس الدومين — يشتغل على Netlify وVercel
 
 const fmt = (n) => `${String(Number(n).toLocaleString("en-US")).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d])} ج.م`;
 

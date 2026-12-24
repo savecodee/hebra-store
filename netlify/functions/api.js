@@ -702,7 +702,7 @@ exports.handler = async (event) => {
       const chat = String(settings.telegramChat || process.env.TELEGRAM_CHAT_ID || "").trim();
       if (token && chat) {
         const caption = `🧾 صورة تحويل عربون — ${orderNo}\n${o.customer.name} · ${o.customer.phone}\nعربون: ${o.deposit.amount} ج.م`;
-        const pr = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: chat, photo: `https://hebr-eg.netlify.app${o.deposit.proof.url}`, caption, reply_markup: { inline_keyboard: [[{ text: "✅ تأكيد العربون", callback_data: `dep:${orderNo}:paid` }, { text: "❌ رفض", callback_data: `dep:${orderNo}:reject` }]] } }) }).catch(() => null);
+        const pr = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: chat, photo: `${SITE}${o.deposit.proof.url}`, caption, reply_markup: { inline_keyboard: [[{ text: "✅ تأكيد العربون", callback_data: `dep:${orderNo}:paid` }, { text: "❌ رفض", callback_data: `dep:${orderNo}:reject` }]] } }) }).catch(() => null);
         const pj = pr ? await pr.json().catch(() => ({})) : {};
         if (pj && pj.ok && pj.result) { o.deposit.proofMessageId = pj.result.message_id; await setOrders(orders); }
       }
@@ -742,7 +742,7 @@ exports.handler = async (event) => {
       const token = process.env.TELEGRAM_BOT_TOKEN;
       if (!token) return json(400, { ok: false, error: "no-token" });
       const secret = process.env.TELEGRAM_WEBHOOK_SECRET || "";
-      const body = { url: "https://hebr-eg.netlify.app/api/telegram", allowed_updates: ["callback_query", "message"] };
+      const body = { url: `${SITE}/api/telegram`, allowed_updates: ["callback_query", "message"] };
       if (secret) body.secret_token = secret;
       const r = await fetch(`https://api.telegram.org/bot${token}/setWebhook`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       const out = await r.json().catch(() => ({}));
