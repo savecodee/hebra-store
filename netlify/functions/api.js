@@ -527,6 +527,52 @@ exports.handler = async (event) => {
       try { const g3 = await get("hebra/orders", { access: "public", token }); out.steps.getPlain = g3 ? { statusCode: g3.statusCode, bytes: g3.stream ? await readAll(g3.stream) : 0, age: g3.headers && g3.headers.get("age") } : null; } catch (e) { out.steps.getPlain = { error: String((e && e.message) || e) }; }
       return json(200, out);
     }
+    /* رفع ملفات كبيرة على أجزاء — المتجر بيقبل ~4 ميجا في الطلب الواحد،
+       وملفات الطباعة أكبر من كده. الأجزاء بتتجمع على السيرفر وبعدها بتتمسح. */
+    if (path === "/admin/file-part" && event.httpMethod === "POST") {
+      const body = JSON.parse(event.body || "{}");
+      const key = clean(body.key, 200);
+      const i = Number(body.index);
+      if (!key || !/^[a-z0-9][a-z0-9/._-]*$/i.test(key)) return json(422, { ok: false, error: "bad-key" });
+      if (!Number.isInteger(i) || i < 0 || i > 99) return json(422, { ok: false, error: "bad-index" });
+      const buf = Buffer.from(String(body.data || ""), "base64");
+      if (!buf.length) return json(422, { ok: false, error: "empty" });
+      if (buf.length > 3 * 1024 * 1024) return json(413, { ok: false, error: "chunk-too-big" });
+      await blobs("hebra").set(`tmp/${key}.part${i}`, buf, { metadata: { type: "application/octet-stream" } });
+      return json(200, { ok: true, index: i, bytes: buf.length });
+    }
+    if (path === "/admin/file-commit" && event.httpMethod === "POST") {
+      const body = JSON.parse(event.body || "{}");
+      const key = clean(body.key, 200);
+      const total = Number(body.total);
+      const mime = clean(body.mime || "application/octet-stream", 80);
+      if (!key || !/^[a-z0-9][a-z0-9/._-]*$/i.test(key)) return json(422, { ok: false, error: "bad-key" });
+      if (!Number.isInteger(total) || total < 1 || total > 100) return json(422, { ok: false, error: "bad-total" });
+      const st = blobs("hebra");
+      const parts = [];
+      for (let i = 0; i < total; i++) {
+        const b = await st.get(`tmp/${key}.part${i}`, { type: "arrayBuffer" });
+        if (!b) return json(422, { ok: false, error: "missing-part", index: i });
+        parts.push(Buffer.from(b));
+      }
+      const all = Buffer.concat(parts);
+      await st.set(key, all, { metadata: { type: mime } });
+      for (let i = 0; i < total; i++) { try { await st.delete(`tmp/${key}.part${i}`); } catch (e) { /* مش مهم */ } }
+      return json(200, { ok: true, key, bytes: all.length });
+    }
+    if (path === "/admin/file" && event.httpMethod === "GET") {
+      const key = clean(q.key, 200);
+      if (!key) return json(422, { ok: false, error: "bad-key" });
+      const e = await blobs("hebra").getWithMetadata(key, { type: "arrayBuffer" });
+      if (!e || !e.data) return json(404, { ok: false, error: "not-found" });
+      const buf = Buffer.from(e.data);
+      return {
+        statusCode: 200,
+        headers: { "content-type": (e.metadata && e.metadata.type) || "application/octet-stream", "content-disposition": `attachment; filename="${key.split("/").pop()}"`, "cache-control": "no-store", ...CORS },
+        body: buf.toString("base64"),
+        isBase64Encoded: true
+      };
+    }
     if (path === "/admin/products" && event.httpMethod === "GET") {
       return json(200, { ok: true, products: await getProducts(), settings: await getSettings() });
     }
